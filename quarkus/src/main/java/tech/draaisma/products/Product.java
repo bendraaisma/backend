@@ -15,38 +15,48 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(schema = "quarkus", name = "products")
 @JsonPropertyOrder({ "id", "title", "price", "description", "category", "image", "rating" })
+@Getter
+@NoArgsConstructor
 public class Product {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  public Long id;
+  @JsonProperty
+  private Long id;
 
   @Column(nullable = false)
-  public String title;
+  @JsonProperty
+  private String title;
 
   @Column(nullable = false, precision = 12, scale = 2)
-  public BigDecimal price;
+  @JsonProperty
+  private BigDecimal price;
 
   @Column(columnDefinition = "TEXT")
-  public String description;
+  @JsonProperty
+  private String description;
 
   @ManyToOne(fetch = FetchType.EAGER)
   @JoinColumn(name = "category_id", nullable = false)
-  public Category category;
+  @JsonProperty
+  private Category category;
 
   @Column(name = "image")
-  public String image;
+  @JsonProperty
+  private String image;
 
   @Column(name = "rating_rate", precision = 3, scale = 2)
   @JsonIgnore
-  public BigDecimal ratingRate;
+  private BigDecimal ratingRate;
 
   @Column(name = "rating_count", nullable = false)
   @JsonIgnore
-  public Integer ratingCount;
+  private Integer ratingCount;
 
   @JsonProperty("rating")
   public Rating getRating() {
