@@ -2,6 +2,8 @@
 
 A Spring Boot service that exposes the Showcase product catalogue over a read-only REST API. Product and category data is stored in PostgreSQL, and Flyway creates and seeds the database schema on startup.
 
+The [Quarkus implementation](../quarkus/README.md) exposes the same endpoint and response contract from its own PostgreSQL schema.
+
 ## Table of Contents
 
 - [Architecture](#architecture)
