@@ -8,7 +8,7 @@ ENV MAVEN_HOME=/usr/share/maven
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 
 COPY . .
-RUN mvn --version && mvn --batch-mode -DskipTests -DskipITs package
+RUN mvn --version && mvn --batch-mode -DskipTests package
 
 FROM eclipse-temurin:27-jre
 

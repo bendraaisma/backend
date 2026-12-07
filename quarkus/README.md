@@ -39,9 +39,14 @@ src/
 │       └── db/migration/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
-└── test/java/tech/draaisma/products/
-    ├── ProductResourceTest.java
-    └── ProductResourceIT.java
+└── test/
+    ├── java/tech/draaisma/products/
+    │   └── ProductResourceTest.java
+    └── resources/
+        ├── application.properties
+        └── db/test-migration/
+            ├── V1__create_test_products.sql
+            └── V2__seed_test_products.sql
 Dockerfile
 pom.xml
 mvnw
@@ -57,7 +62,7 @@ mvnw
 | Persistence | Hibernate ORM |
 | Database | PostgreSQL |
 | Schema management | Flyway |
-| Tests | JUnit 5, REST Assured, Quarkus test harness, PostgreSQL Dev Services |
+| Tests | JUnit 5, REST Assured, Quarkus test harness, HSQLDB |
 | Build | Maven wrapper |
 
 ## Running Locally
@@ -84,13 +89,7 @@ The API listens at `http://localhost:8081`, leaving port 8080 available for Spri
 ./mvnw test
 ```
 
-`ProductResourceTest` starts the Quarkus application, uses PostgreSQL Dev Services for an isolated test database, runs the migrations and seed data, then calls `GET /api/products`. It verifies the returned product count, ordering, category JSON, and nested rating fields. Docker must be available for the test database.
-
-To also run the packaged-mode integration test:
-
-```bash
-./mvnw verify -DskipITs=false
-```
+The single `ProductResourceTest` starts the Quarkus application with an in-memory HSQLDB database and test-specific Flyway migrations. It verifies the seeded test products and API response without requiring PostgreSQL or Docker.
 
 ## Docker Compose
 
