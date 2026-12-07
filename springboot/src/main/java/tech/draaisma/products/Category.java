@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Product category entity, serialized as its name in product responses. */
 @Entity
 @Table(schema = "springboot", name = "categories")
 @Getter

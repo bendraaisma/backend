@@ -18,7 +18,6 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Product entity mapped to the catalogue table and serialized by the REST API. */
 @Entity
 @Table(schema = "springboot", name = "products")
 @JsonPropertyOrder({ "id", "title", "price", "description", "category", "image", "rating" })
@@ -52,18 +51,11 @@ public class Product {
   @JsonIgnore
   private Integer ratingCount;
 
-  /** Combines the persisted rating columns into the nested API rating object. */
   @JsonProperty("rating")
   public Rating getRating() {
     return new Rating(ratingRate, ratingCount);
   }
 
-  /**
-   * Product rating returned by the API.
-   *
-   * @param rate average rating value
-   * @param count number of ratings
-   */
   public record Rating(BigDecimal rate, Integer count) {
   }
 }
