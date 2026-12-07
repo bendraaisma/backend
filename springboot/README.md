@@ -43,6 +43,25 @@ Example:
 curl http://localhost:8080/api/products
 ```
 
+Example response:
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+    "price": 109.95,
+    "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
+    "category": "men's clothing",
+    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "rating": {
+      "rate": 3.9,
+      "count": 120
+    }
+  }
+]
+```
+
 Each product response contains:
 
 | Field         | Type   | Description                              |
@@ -56,6 +75,7 @@ Each product response contains:
 | `rating`      | object | Rating with numeric `rate` and `count`   |
 
 The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints.
+The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
 
 ## Project Structure
 
@@ -116,6 +136,7 @@ cd backend/springboot
 ```
 
 The service listens on `http://localhost:8080`. On startup, Flyway creates the `springboot` schema and applies the product table and seed-data migrations.
+Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack so Garage and the image-import service are running; see the [Showcase README](../../README.md) for image URL and hostname details.
 
 ## Running Tests
 
@@ -167,3 +188,5 @@ The datasource defaults are suitable for local development. Override them with e
 | `APP_DB_PASSWORD`            | `change-me`                                  | Fallback database password     |
 
 The explicit `SPRING_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Hibernate validates the schema created by Flyway rather than generating tables.
+
+The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
