@@ -1,0 +1,6 @@
+applicationType: default
+defaultPackage: tech
+testFramework: junit
+sourceLanguage: java
+buildTool: gradle_kotlin
+features: [app-name, gitignore, gradle, hibernate-jpa, http-client-test, java, java-application, jdbc-hikari, junit, logback, lombok, micronaut-aot, micronaut-build, micronaut-configuration-validation-gradle-plugin, micronaut-http-validation, netty-server, postgres, properties, readme, serialization-jackson, shade, static-resources, test-resources]

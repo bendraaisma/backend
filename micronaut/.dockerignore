@@ -1,0 +1,6 @@
+.git
+.gradle
+build
+src/test
+*.iml
+.DS_Store
