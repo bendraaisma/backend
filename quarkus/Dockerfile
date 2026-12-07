@@ -1,10 +1,16 @@
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-21 AS maven
+
+FROM eclipse-temurin:27-jdk AS build
 
 WORKDIR /workspace
-COPY . .
-RUN mvn --batch-mode -DskipTests -DskipITs package
+COPY --from=maven /usr/share/maven /usr/share/maven
+ENV MAVEN_HOME=/usr/share/maven
+ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 
-FROM eclipse-temurin:21-jre
+COPY . .
+RUN mvn --version && mvn --batch-mode -DskipTests -DskipITs package
+
+FROM eclipse-temurin:27-jre
 
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /workspace/target/quarkus-app/ ./

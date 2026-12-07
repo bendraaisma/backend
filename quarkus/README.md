@@ -52,7 +52,7 @@ mvnw
 | Layer | Technology |
 | ----- | ---------- |
 | Framework | Quarkus 4 |
-| Language | Java 21 |
+| Language | Java 27 |
 | REST and JSON | Quarkus REST with Jackson |
 | Persistence | Hibernate ORM |
 | Database | PostgreSQL |
@@ -62,7 +62,7 @@ mvnw
 
 ## Running Locally
 
-**Prerequisites:** JDK 21+ and PostgreSQL. The default development connection uses database `showcase`, username `showcase`, and password `change-me`.
+**Prerequisites:** JDK 27 and PostgreSQL. The default development connection uses database `showcase`, username `showcase`, and password `change-me`.
 
 From the Showcase repository root, start PostgreSQL:
 
@@ -100,7 +100,7 @@ From the Showcase repository root, build and start Quarkus with PostgreSQL:
 docker compose -f infrastructure/development/docker/docker-compose.yml up --build quarkus
 ```
 
-The API is available at `http://localhost:8081/api/products`. The Compose service connects to PostgreSQL using the `postgres` service name and runs its own migrations at startup. Set `QUARKUS_PORT` to change the host port. The container runs as the unprivileged user `10001`.
+The API is available at `http://localhost:8081/api/products`. The Compose service connects to PostgreSQL using the `postgres` service name and runs its own migrations at startup. Set `QUARKUS_PORT` to change the host port. The container is built with a Java 27 JDK and runs on a Java 27 JRE as the unprivileged user `10001`.
 
 ## Configuration
 
