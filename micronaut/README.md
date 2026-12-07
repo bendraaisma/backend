@@ -41,7 +41,7 @@ The endpoint returns products ordered by ID using the shared response shape: tit
 
 ### Local development
 
-The service listens on port `8080` by default and connects to the local `showcase` PostgreSQL database. Override the datasource with `DATASOURCES_DEFAULT_URL`, `DATASOURCES_DEFAULT_USERNAME`, and `DATASOURCES_DEFAULT_PASSWORD`.
+Use JDK 27 (selected by `.sdkmanrc`). The service listens on port `8080` by default and connects to the local `showcase` PostgreSQL database. Override the datasource with `DATASOURCES_DEFAULT_URL`, `DATASOURCES_DEFAULT_USERNAME`, and `DATASOURCES_DEFAULT_PASSWORD`.
 
 ```bash
 ./gradlew run
