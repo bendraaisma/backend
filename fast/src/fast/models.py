@@ -8,7 +8,7 @@ from fast.database import Base
 
 class Category(Base):
     __tablename__ = "categories"
-    __table_args__ = {"schema": "fast"}
+    __table_args__ = {"schema": "fastapi"}
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
@@ -17,7 +17,7 @@ class Category(Base):
 
 class Product(Base):
     __tablename__ = "products"
-    __table_args__ = {"schema": "fast"}
+    __table_args__ = {"schema": "fastapi"}
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -25,7 +25,7 @@ class Product(Base):
     description: Mapped[str | None] = mapped_column(Text)
     category_id: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("fast.categories.id", ondelete="RESTRICT"),
+        ForeignKey("fastapi.categories.id", ondelete="RESTRICT"),
         nullable=False,
     )
     image: Mapped[str | None] = mapped_column(String(255))

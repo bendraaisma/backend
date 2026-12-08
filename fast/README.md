@@ -25,11 +25,11 @@ FastAPI route
     ▼
 SQLAlchemy models and session
     │
-    ├── PostgreSQL (fast schema)
+    ├── PostgreSQL (fastapi schema)
     └── SQLite (local development default)
 ```
 
-Alembic applies the database migration and seeds the catalogue. With PostgreSQL, the app uses the `fast` schema. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
+Alembic applies the database migration and seeds the catalogue. With PostgreSQL, the app uses the `fastapi` schema. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
 
 ## API
 
@@ -110,7 +110,7 @@ Dockerfile
 
 ## Running Locally
 
-**Prerequisites:** Python 3.15 and uv. When `DATABASE_URL` is unset, local development uses the SQLite database `fast.db` and does not require PostgreSQL.
+**Prerequisites:** Python 3.15 and uv. When `DATABASE_URL` is unset, local development uses the SQLite database `fastapi.db` and does not require PostgreSQL.
 
 From the FastAPI project directory:
 
@@ -121,7 +121,7 @@ uv run alembic upgrade head
 uv run uvicorn fast.main:app --reload
 ```
 
-The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fast` schema. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fastapi` schema. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -163,7 +163,7 @@ The service supports the following environment variables:
 
 | Variable       | Default                | Purpose                        |
 | -------------- | ---------------------- | ------------------------------ |
-| `DATABASE_URL` | `sqlite:///./fast.db`  | Database connection URL         |
+| `DATABASE_URL` | `sqlite:///./fastapi.db` | Database connection URL       |
 | `FAST_PORT`    | `8084`                 | Host port published by Compose  |
 
-The FastAPI server listens on port `8000`; `FAST_PORT` configures only the host port published by Compose. When using PostgreSQL, the app creates and uses the `fast` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
+The FastAPI server listens on port `8000`; `FAST_PORT` configures only the host port published by Compose. When using PostgreSQL, the app creates and uses the `fastapi` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

@@ -16,7 +16,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     url = str(engine.url)
-    version_schema = "fast" if engine.dialect.name == "postgresql" else None
+    version_schema = "fastapi" if engine.dialect.name == "postgresql" else None
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -33,9 +33,9 @@ def run_migrations_online() -> None:
     with engine.connect() as connection:
         version_schema = None
         if connection.dialect.name == "postgresql":
-            connection.execute(text("CREATE SCHEMA IF NOT EXISTS fast"))
+            connection.execute(text("CREATE SCHEMA IF NOT EXISTS fastapi"))
             connection.commit()
-            version_schema = "fast"
+            version_schema = "fastapi"
 
         context.configure(
             connection=connection,

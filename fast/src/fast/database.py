@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
 
 
 def create_database_engine(database_url: str | None = None) -> Engine:
-    url = database_url or os.environ.get("DATABASE_URL", "sqlite:///./fast.db")
+    url = database_url or os.environ.get("DATABASE_URL", "sqlite:///./fastapi.db")
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql+psycopg://", 1)
     elif url.startswith("postgresql://"):
@@ -22,7 +22,7 @@ def create_database_engine(database_url: str | None = None) -> Engine:
     database_engine = create_engine(url, connect_args=connect_args)
     if parsed_url.get_backend_name() == "sqlite":
         database_engine = database_engine.execution_options(
-            schema_translate_map={"fast": None}
+            schema_translate_map={"fastapi": None}
         )
     return database_engine
 

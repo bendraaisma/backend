@@ -12,9 +12,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    schema = "fast" if op.get_bind().dialect.name == "postgresql" else None
+    schema = "fastapi" if op.get_bind().dialect.name == "postgresql" else None
     category_reference = (
-        "fast.categories.id" if schema is not None else "categories.id"
+        "fastapi.categories.id" if schema is not None else "categories.id"
     )
 
     op.create_table(
@@ -73,10 +73,10 @@ def upgrade() -> None:
     )
 
     if op.get_bind().dialect.name == "postgresql":
-        op.execute("ALTER TABLE fast.categories ALTER COLUMN id RESTART WITH 5")
-        op.execute("ALTER TABLE fast.products ALTER COLUMN id RESTART WITH 21")
+        op.execute("ALTER TABLE fastapi.categories ALTER COLUMN id RESTART WITH 5")
+        op.execute("ALTER TABLE fastapi.products ALTER COLUMN id RESTART WITH 21")
 
 
 def downgrade() -> None:
-    op.drop_table("products", schema="fast")
-    op.drop_table("categories", schema="fast")
+    op.drop_table("products", schema="fastapi")
+    op.drop_table("categories", schema="fastapi")

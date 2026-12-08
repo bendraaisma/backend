@@ -17,11 +17,11 @@ class ProductApiIntegrationTests(TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.temporary_directory = TemporaryDirectory()
-        database_path = Path(cls.temporary_directory.name) / "products.sqlite3"
+        database_path = Path(cls.temporary_directory.name) / "fastapi.db"
         cls.engine = create_engine(
             f"sqlite:///{database_path}",
             connect_args={"check_same_thread": False},
-            execution_options={"schema_translate_map": {"fast": None}},
+            execution_options={"schema_translate_map": {"fastapi": None}},
         )
         Base.metadata.create_all(cls.engine)
         cls.session_factory = sessionmaker(bind=cls.engine, expire_on_commit=False)
