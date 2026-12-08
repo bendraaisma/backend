@@ -29,7 +29,7 @@ Product and category models
     └── SQLite (local development default)
 ```
 
-Django migrations create the product tables and seed the catalogue. With PostgreSQL, the app uses the `django` schema. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
+Django migrations create the product tables and seed the catalogue. With PostgreSQL, the app uses the `django` schema. The catalogue contains 20 seeded products across four categories. The API stores image paths, not host-specific URLs. Angular combines each path with its configured Garage image base URL; Garage serves the image files separately.
 
 ## API
 
@@ -53,7 +53,7 @@ Example response:
     "price": 109.95,
     "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
     "category": "men's clothing",
-    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "image": "81fPKd-2AYL._AC_SL1500_t.png",
     "rating": {
       "rate": 3.9,
       "count": 120
@@ -71,10 +71,10 @@ Each product response contains:
 | `price`       | number | Product price                          |
 | `description` | string | Product description                    |
 | `category`    | string | Category name                          |
-| `image`       | string | Product image URL                      |
+| `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count` |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
 
@@ -120,7 +120,7 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before running migrations; the database must exist and the user must have permission to create objects in the `django` schema. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before running migrations; the database must exist and the user must have permission to create objects in the `django` schema. Product image paths are resolved by Angular using its configured Garage image base URL. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
 
 ## Running Tests
 

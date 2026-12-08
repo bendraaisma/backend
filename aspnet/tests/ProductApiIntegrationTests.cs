@@ -44,6 +44,9 @@ public sealed class ProductApiIntegrationTests(SqliteApiFixture fixture)
         Assert.Equal(109.95m, firstProduct.GetProperty("price").GetDecimal());
         Assert.Equal("men's clothing", firstProduct.GetProperty("category").GetString());
         Assert.Equal(
+            "81fPKd-2AYL._AC_SL1500_t.png",
+            firstProduct.GetProperty("image").GetString());
+        Assert.Equal(
             3.9m,
             firstProduct.GetProperty("rating").GetProperty("rate").GetDecimal());
         Assert.Equal(
@@ -133,8 +136,8 @@ public sealed class SqliteApiFixture : IAsyncLifetime
             CategoryId = category.Id,
             Category = category,
             Image = id == 1
-                ? "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png"
-                : "http://showcase-images.web.garage.localhost:3902/71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_t.png",
+                ? "81fPKd-2AYL._AC_SL1500_t.png"
+                : "71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_t.png",
             RatingRate = ratingRate,
             RatingCount = ratingCount,
         };

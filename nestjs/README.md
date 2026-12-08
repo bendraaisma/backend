@@ -29,7 +29,7 @@ Products service → TypeORM repositories
 PostgreSQL (nestjs schema)
 ```
 
-The migration creates the `nestjs` schema, product and category tables, and seeds the catalogue. It contains 20 products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
+The migration creates the `nestjs` schema, product and category tables, and seeds the catalogue. It contains 20 products across four categories. The API stores image paths, not host-specific URLs. Angular combines each path with its configured Garage image base URL; Garage serves the image files separately.
 
 ## API
 
@@ -53,7 +53,7 @@ Example response:
     "price": 109.95,
     "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
     "category": "men's clothing",
-    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "image": "81fPKd-2AYL._AC_SL1500_t.png",
     "rating": {
       "rate": 3.9,
       "count": 120
@@ -71,10 +71,10 @@ Each product response contains:
 | `price`       | number | Product price                          |
 | `description` | string | Product description                    |
 | `category`    | string | Category name                          |
-| `image`       | string | Product image URL                      |
+| `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count` |
 
-The API is read-only and does not expose product mutation or cart endpoints. The `image` field is a Garage URL; the API does not proxy or return the image contents.
+The API is read-only and does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
 
@@ -132,7 +132,7 @@ npm ci
 npm run start:dev
 ```
 
-The API listens on `http://localhost:3000`. On startup, the TypeORM migration creates the `nestjs` schema and seeds the catalogue. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`; to load those images in the browser, start the full Compose stack. See the [Showcase README](../../README.md).
+The API listens on `http://localhost:3000`. On startup, the TypeORM migration creates the `nestjs` schema and seeds the catalogue. Product image paths are resolved by Angular using its configured Garage image base URL; to load those images in the browser, start the full Compose stack. See the [Showcase README](../../README.md).
 
 ## Running Tests
 

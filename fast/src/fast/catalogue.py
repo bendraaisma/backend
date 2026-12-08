@@ -8,7 +8,7 @@ PRODUCTS = [{'id': 1,
   'price': 109.95,
   'description': 'Your perfect pack for everyday use and walks in the forest. Stash your laptop '
                  '(up to 15 inches) in the padded sleeve, your everyday',
-  'image': 'http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png',
+  'image': '81fPKd-2AYL._AC_SL1500_t.png',
   'rating_rate': 3.9,
   'rating_count': 120,
   'category_id': 1},
@@ -20,7 +20,7 @@ PRODUCTS = [{'id': 1,
                  'stitched shirts with round neck made for durability and a great fit for casual '
                  'fashion wear and diehard baseball fans. The Henley style round neckline includes '
                  'a three-button placket.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_t.png',
+  'image': '71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_t.png',
   'rating_rate': 4.1,
   'rating_count': 259,
   'category_id': 1},
@@ -31,7 +31,7 @@ PRODUCTS = [{'id': 1,
                  'such as working, hiking, camping, mountain/rock climbing, cycling, traveling or '
                  'other outdoors. Good gift choice for you or your family member. A warm hearted '
                  'love to Father, husband or son in this thanksgiving or Christmas Day.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71li-ujtlUL._AC_UX679_t.png',
+  'image': '71li-ujtlUL._AC_UX679_t.png',
   'rating_rate': 4.7,
   'rating_count': 500,
   'category_id': 1},
@@ -41,7 +41,7 @@ PRODUCTS = [{'id': 1,
   'description': 'The color could be slightly different between on the screen and in practice. / '
                  'Please note that body builds vary by person, therefore, detailed size '
                  'information should be reviewed below on the product description.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71YXzeOuslL._AC_UY879_t.png',
+  'image': '71YXzeOuslL._AC_UY879_t.png',
   'rating_rate': 2.1,
   'rating_count': 430,
   'category_id': 1},
@@ -51,7 +51,7 @@ PRODUCTS = [{'id': 1,
   'description': 'From our Legends Collection, the Naga was inspired by the mythical water dragon '
                  "that protects the ocean's pearl. Wear facing inward to be bestowed with love and "
                  'abundance, or outward for protection.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71pWzhdJNwL._AC_UL640_QL65_ML3_t.png',
+  'image': '71pWzhdJNwL._AC_UL640_QL65_ML3_t.png',
   'rating_rate': 4.6,
   'rating_count': 400,
   'category_id': 2},
@@ -61,7 +61,7 @@ PRODUCTS = [{'id': 1,
   'description': 'Satisfaction Guaranteed. Return or exchange any order within 30 days.Designed '
                  'and sold by Hafeez Center in the United States. Satisfaction Guaranteed. Return '
                  'or exchange any order within 30 days.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/61sbMiUnoGL._AC_UL640_QL65_ML3_t.png',
+  'image': '61sbMiUnoGL._AC_UL640_QL65_ML3_t.png',
   'rating_rate': 3.9,
   'rating_count': 70,
   'category_id': 2},
@@ -70,7 +70,7 @@ PRODUCTS = [{'id': 1,
   'price': 9.99,
   'description': 'Classic Created Wedding Engagement Solitaire Diamond Promise Ring for Her. Gifts '
                  "to spoil your love more for Engagement, Wedding, Anniversary, Valentine's Day...",
-  'image': 'http://showcase-images.web.garage.localhost:3902/71YAIFU48IL._AC_UL640_QL65_ML3_t.png',
+  'image': '71YAIFU48IL._AC_UL640_QL65_ML3_t.png',
   'rating_rate': 3,
   'rating_count': 400,
   'category_id': 2},
@@ -79,7 +79,7 @@ PRODUCTS = [{'id': 1,
   'price': 10.99,
   'description': 'Rose Gold Plated Double Flared Tunnel Plug Earrings. Made of 316L Stainless '
                  'Steel',
-  'image': 'http://showcase-images.web.garage.localhost:3902/51UDEzMJVpL._AC_UL640_QL65_ML3_t.png',
+  'image': '51UDEzMJVpL._AC_UL640_QL65_ML3_t.png',
   'rating_rate': 1.9,
   'rating_count': 100,
   'category_id': 2},
@@ -90,7 +90,7 @@ PRODUCTS = [{'id': 1,
                  'High Capacity; Compatibility Formatted NTFS for Windows 10, Windows 8.1, Windows '
                  '7; Reformatting may be required for other operating systems; Compatibility may '
                  'vary depending on user’s hardware configuration and operating system',
-  'image': 'http://showcase-images.web.garage.localhost:3902/61IBBVJvSDL._AC_SY879_t.png',
+  'image': '61IBBVJvSDL._AC_SY879_t.png',
   'rating_rate': 3.3,
   'rating_count': 203,
   'category_id': 3},
@@ -104,7 +104,7 @@ PRODUCTS = [{'id': 1,
                  'performance and reliability Read/write speeds of up to 535MB/s/450MB/s (Based on '
                  'internal testing; Performance may vary depending upon drive capacity, host '
                  'device, OS and application.)',
-  'image': 'http://showcase-images.web.garage.localhost:3902/61U7T1koQqL._AC_SX679_t.png',
+  'image': '61U7T1koQqL._AC_SX679_t.png',
   'rating_rate': 2.9,
   'rating_count': 470,
   'category_id': 3},
@@ -117,7 +117,7 @@ PRODUCTS = [{'id': 1,
                  'slim design suitable for Ultrabooks and Ultra-slim notebooks. Supports TRIM '
                  'command, Garbage Collection technology, RAID, and ECC (Error Checking & '
                  'Correction) to provide the optimized performance and enhanced reliability.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71kWymZ+c+L._AC_SX679_t.png',
+  'image': '71kWymZ+c+L._AC_SX679_t.png',
   'rating_rate': 4.8,
   'rating_count': 319,
   'category_id': 3},
@@ -126,7 +126,7 @@ PRODUCTS = [{'id': 1,
   'price': 114,
   'description': 'Expand your PS4 gaming experience, Play anywhere Fast and easy, setup Sleek '
                  "design with high capacity, 3-year manufacturer's limited warranty",
-  'image': 'http://showcase-images.web.garage.localhost:3902/61mtL65D4cL._AC_SX679_t.png',
+  'image': '61mtL65D4cL._AC_SX679_t.png',
   'rating_rate': 4.8,
   'rating_count': 400,
   'category_id': 3},
@@ -139,7 +139,7 @@ PRODUCTS = [{'id': 1,
                  '16: 9. Color Supported - 16. 7 million colors. Brightness - 250 nit Tilt angle '
                  '-5 degree to 15 degree. Horizontal viewing angle-178 degree. Vertical viewing '
                  'angle-178 degree 75 hertz',
-  'image': 'http://showcase-images.web.garage.localhost:3902/81QpkIctqPL._AC_SX679_t.png',
+  'image': '81QpkIctqPL._AC_SX679_t.png',
   'rating_rate': 2.9,
   'rating_count': 250,
   'category_id': 3},
@@ -152,7 +152,7 @@ PRODUCTS = [{'id': 1,
                  'provides stunningly realistic and accurate color and contrast 144HZ HIGH REFRESH '
                  'RATE and 1ms ultra fast response time work to eliminate motion blur, ghosting, '
                  'and reduce input lag',
-  'image': 'http://showcase-images.web.garage.localhost:3902/81Zt42ioCgL._AC_SX679_t.png',
+  'image': '81Zt42ioCgL._AC_SX679_t.png',
   'rating_rate': 2.2,
   'rating_count': 140,
   'category_id': 3},
@@ -169,7 +169,7 @@ PRODUCTS = [{'id': 1,
                  'the wind and water,for a comfortable fit. 3 in 1 Detachable Design provide more '
                  'convenience, you can separate the coat and inner as needed, or wear it together. '
                  'It is suitable for different season and help you adapt to different climates',
-  'image': 'http://showcase-images.web.garage.localhost:3902/51Y5NI-I5jL._AC_UX679_t.png',
+  'image': '51Y5NI-I5jL._AC_UX679_t.png',
   'rating_rate': 2.6,
   'rating_count': 235,
   'category_id': 4},
@@ -181,7 +181,7 @@ PRODUCTS = [{'id': 1,
                  '2-For-One Hooded denim style faux leather jacket, Button detail on waist / '
                  'Detail stitching at sides, HAND WASH ONLY / DO NOT BLEACH / LINE DRY / DO NOT '
                  'IRON',
-  'image': 'http://showcase-images.web.garage.localhost:3902/81XH0e8fefL._AC_UY879_t.png',
+  'image': '81XH0e8fefL._AC_UY879_t.png',
   'rating_rate': 2.9,
   'rating_count': 340,
   'category_id': 4},
@@ -194,7 +194,7 @@ PRODUCTS = [{'id': 1,
                  "things, it covers the hips, and the hood is generous but doesn't overdo "
                  'it.Attached Cotton Lined Hood with Adjustable Drawstrings give it a real styled '
                  'look.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71HblAHs5xL._AC_UY879_-2t.png',
+  'image': '71HblAHs5xL._AC_UY879_-2t.png',
   'rating_rate': 3.8,
   'rating_count': 679,
   'category_id': 4},
@@ -204,7 +204,7 @@ PRODUCTS = [{'id': 1,
   'description': '95% RAYON 5% SPANDEX, Made in USA or Imported, Do Not Bleach, Lightweight fabric '
                  'with great stretch for comfort, Ribbed on sleeves and neckline / Double '
                  'stitching on bottom hem',
-  'image': 'http://showcase-images.web.garage.localhost:3902/71z3kpMAYsL._AC_UY879_t.png',
+  'image': '71z3kpMAYsL._AC_UY879_t.png',
   'rating_rate': 4.7,
   'rating_count': 130,
   'category_id': 4},
@@ -216,7 +216,7 @@ PRODUCTS = [{'id': 1,
                  'moisture wicking fabric which helps to keep moisture away, Soft Lightweight '
                  'Fabric with comfortable V-neck collar and a slimmer fit, delivers a sleek, more '
                  'feminine silhouette and Added Comfort',
-  'image': 'http://showcase-images.web.garage.localhost:3902/51eg55uWmdL._AC_UX679_t.png',
+  'image': '51eg55uWmdL._AC_UX679_t.png',
   'rating_rate': 4.5,
   'rating_count': 146,
   'category_id': 4},
@@ -226,7 +226,7 @@ PRODUCTS = [{'id': 1,
   'description': '95%Cotton,5%Spandex, Features: Casual, Short Sleeve, Letter Print,V-Neck,Fashion '
                  'Tees, The fabric is soft and has some stretch., Occasion: '
                  'Casual/Office/Beach/School/Home/Street. Season: Spring,Summer,Autumn,Winter.',
-  'image': 'http://showcase-images.web.garage.localhost:3902/61pHAEJ4NML._AC_UX679_t.png',
+  'image': '61pHAEJ4NML._AC_UX679_t.png',
   'rating_rate': 3.6,
   'rating_count': 145,
   'category_id': 4}]
