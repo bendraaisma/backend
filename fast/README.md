@@ -1,49 +1,169 @@
-# Showcase FastAPI Products API
+# Showcase FastAPI API
 
-This API-only FastAPI service implements the same read-only product catalogue contract as the Spring Boot, Quarkus, Micronaut, and Django backends. It owns the PostgreSQL `fast` schema and seeds the same 20 products.
+A FastAPI service that exposes the Showcase product catalogue over a read-only REST API. Product and category data is stored in PostgreSQL when `DATABASE_URL` is configured; local development defaults to SQLite.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [API](#api)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Running Locally](#running-locally)
+- [Running Tests](#running-tests)
+- [Building](#building)
+- [Docker Compose](#docker-compose)
+- [Configuration](#configuration)
+
+## Architecture
+
+```text
+Angular client
+    │ GET /api/products
+    ▼
+FastAPI route
+    │
+    ▼
+SQLAlchemy models and session
+    │
+    ├── PostgreSQL (fast schema)
+    └── SQLite (local development default)
+```
+
+Alembic applies the database migration and seeds the catalogue. With PostgreSQL, the app uses the `fast` schema. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
 
 ## API
 
-```http
-GET /api/products
-```
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| `GET`  | `/api/products` | Returns all products ordered by ascending ID. |
 
-Products are returned in ID order with `id`, `title`, `price`, `description`, `category`, `image`, and a nested `rating` object. The endpoint does not accept writes.
-
-## Local development
-
-Requires Python 3.15 and [uv](https://docs.astral.sh/uv/).
+Example:
 
 ```bash
+curl http://localhost:8000/api/products
+```
+
+Example response:
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+    "price": 109.95,
+    "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
+    "category": "men's clothing",
+    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "rating": {
+      "rate": 3.9,
+      "count": 120
+    }
+  }
+]
+```
+
+Each product response contains:
+
+| Field         | Type   | Description                            |
+| ------------- | ------ | -------------------------------------- |
+| `id`          | number | Product identifier                     |
+| `title`       | string | Product title                          |
+| `price`       | number | Product price                          |
+| `description` | string | Product description                    |
+| `category`    | string | Category name                          |
+| `image`       | string | Product image URL                      |
+| `rating`      | object | Rating with numeric `rate` and `count` |
+
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. FastAPI also provides interactive API documentation at `/docs`. The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
+
+## Project Structure
+
+```text
+alembic/
+├── env.py
+└── versions/0001_products.py
+src/fast/
+├── catalogue.py
+├── database.py
+├── main.py
+├── models.py
+└── schemas.py
+tests/
+└── test_products_api.py
+pyproject.toml
+uv.lock
+Dockerfile
+```
+
+## Tech Stack
+
+| Layer             | Technology                        |
+| ----------------- | --------------------------------- |
+| Framework         | FastAPI                           |
+| Language          | Python 3.15                       |
+| Dependency manager| uv                                |
+| Persistence       | SQLAlchemy                        |
+| Database          | PostgreSQL, SQLite for local use  |
+| Schema management | Alembic                           |
+| Tests             | unittest, temporary SQLite database |
+| Container runtime | Python slim image                 |
+
+## Running Locally
+
+**Prerequisites:** Python 3.15 and uv. When `DATABASE_URL` is unset, local development uses the SQLite database `fast.db` and does not require PostgreSQL.
+
+From the FastAPI project directory:
+
+```bash
+cd backend/fast
 uv sync
 uv run alembic upgrade head
 uv run uvicorn fast.main:app --reload
 ```
 
-By default, the service uses a local SQLite database. To use PostgreSQL, set `DATABASE_URL` before migrating and starting the service:
+The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fast` schema. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+
+## Running Tests
 
 ```bash
-export DATABASE_URL=postgresql+psycopg://showcase:change-me@localhost:5432/showcase
-uv run alembic upgrade head
-uv run uvicorn fast.main:app --reload
+uv run --group dev python -m unittest discover -s tests -v
 ```
 
-The PostgreSQL migration creates the `fast` schema, tables, and seeded catalogue.
+Tests create an isolated temporary SQLite database and do not require PostgreSQL or Docker.
 
-## Docker
+## Building
 
-The service is included in the repository Compose stack:
+Build the Python distribution:
+
+```bash
+uv build
+```
+
+The source distribution and wheel are written to `dist/`.
+
+## Docker Compose
+
+The API is part of the Showcase Compose stack. From the Showcase repository root, build and start FastAPI and its PostgreSQL dependency:
 
 ```bash
 docker compose -f infrastructure/development/docker/docker-compose.yml up --build fast
 ```
 
-Compose exposes the API at <http://localhost:8084/api/products>. Set `FAST_PORT` to change the host port. The container applies Alembic migrations at startup and serves the API with Uvicorn.
-
-## Tests
-
-The integration tests use FastAPI's test client and an isolated SQLite database:
+The API is available at `http://localhost:8084`. To start the full Showcase stack, including the Angular client and Garage image service, omit the service name:
 
 ```bash
-uv run --group dev python -m unittest discover -s tests -v
+docker compose -f infrastructure/development/docker/docker-compose.yml up --build
 ```
+
+Inside Compose, FastAPI connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://fast:8000`.
+
+## Configuration
+
+The service supports the following environment variables:
+
+| Variable       | Default                | Purpose                        |
+| -------------- | ---------------------- | ------------------------------ |
+| `DATABASE_URL` | `sqlite:///./fast.db`  | Database connection URL         |
+| `FAST_PORT`    | `8084`                 | Host port published by Compose  |
+
+The FastAPI server listens on port `8000`; `FAST_PORT` configures only the host port published by Compose. When using PostgreSQL, the app creates and uses the `fast` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

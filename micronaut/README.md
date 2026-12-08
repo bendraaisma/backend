@@ -1,84 +1,188 @@
-## Micronaut 5.2.8 Documentation
+# Showcase Micronaut API
 
-- [User Guide](https://docs.micronaut.io/5.2.8/guide/index.html)
-- [API Reference](https://docs.micronaut.io/5.2.8/api/index.html)
-- [Configuration Reference](https://docs.micronaut.io/5.2.8/guide/configurationreference.html)
-- [Micronaut Guides](https://guides.micronaut.io/index.html)
----
+A Micronaut service that exposes the Showcase product catalogue over a read-only REST API. Product and category data is stored in PostgreSQL, and Flyway creates and seeds the database schema on startup.
 
-- [Shadow Gradle Plugin](https://gradleup.com/shadow/)
-- [Micronaut Gradle Plugin documentation](https://micronaut-projects.github.io/micronaut-gradle-plugin/latest/)
-- [GraalVM Gradle Plugin documentation](https://graalvm.github.io/native-build-tools/latest/gradle-plugin.html)
-## Feature jdbc-hikari documentation
+## Table of Contents
 
+- [Architecture](#architecture)
+- [API](#api)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Running Locally](#running-locally)
+- [Running Tests](#running-tests)
+- [Building](#building)
+- [Docker Compose](#docker-compose)
+- [Configuration](#configuration)
 
-- [Micronaut Hikari JDBC Connection Pool documentation](https://micronaut-projects.github.io/micronaut-sql/latest/guide/index.html#jdbc)
-
-
-## Feature test-resources documentation
-
-
-- [Micronaut Test Resources documentation](https://micronaut-projects.github.io/micronaut-test-resources/latest/guide/)
-
-
-## Feature lombok documentation
-
-
-- [Micronaut Project Lombok documentation](https://docs.micronaut.io/latest/guide/index.html#lombok)
-
-
-- [https://projectlombok.org/features/all](https://projectlombok.org/features/all)
-
-## Product API
-
-Micronaut implements the same read-only catalogue contract as the Spring Boot and Quarkus services:
+## Architecture
 
 ```text
-GET /api/products
+Angular client
+    │ GET /api/products
+    ▼
+Micronaut controller
+    │
+    ▼
+Product service → JPA repository
+    │
+    ▼
+PostgreSQL (micronaut schema)
 ```
 
-The endpoint returns products ordered by ID using the shared response shape: title, price, description, category name, image URL, and rating. Micronaut owns the PostgreSQL `micronaut` schema. Flyway applies the migrations in `src/main/resources/db/migration/` to create and seed its catalogue.
+Flyway applies the database migrations at startup. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
 
-### Local development
+## API
 
-Use JDK 27 (selected by `.sdkmanrc`). The service listens on port `8080` by default and connects to the local `showcase` PostgreSQL database. Override the datasource with `DATASOURCES_DEFAULT_URL`, `DATASOURCES_DEFAULT_USERNAME`, and `DATASOURCES_DEFAULT_PASSWORD`.
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| `GET`  | `/api/products` | Returns all products ordered by ascending ID. |
+
+Example:
 
 ```bash
-./gradlew run
 curl http://localhost:8080/api/products
 ```
 
-Run the API with PostgreSQL through the Showcase Compose stack from the repository root:
+Example response:
 
-```bash
-docker compose -f infrastructure/development/docker/docker-compose.yml up --build micronaut
+```json
+[
+  {
+    "id": 1,
+    "title": "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+    "price": 109.95,
+    "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
+    "category": "men's clothing",
+    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "rating": {
+      "rate": 3.9,
+      "count": 120
+    }
+  }
+]
 ```
 
-The API is exposed at `http://localhost:8082/api/products` in Compose. `MICRONAUT_PORT` changes the host port.
+Each product response contains:
 
-### Tests
+| Field         | Type   | Description                            |
+| ------------- | ------ | -------------------------------------- |
+| `id`          | number | Product identifier                     |
+| `title`       | string | Product title                          |
+| `price`       | number | Product price                          |
+| `description` | string | Product description                    |
+| `category`    | string | Category name                          |
+| `image`       | string | Product image URL                      |
+| `rating`      | object | Rating with numeric `rate` and `count` |
 
-Tests use an in-memory HSQLDB database and isolated Flyway migrations:
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
+
+## Project Structure
+
+```text
+src/
+├── main/
+│   ├── java/tech/draaisma/products/
+│   │   ├── Category.java
+│   │   ├── Product.java
+│   │   ├── ProductController.java
+│   │   ├── ProductRepository.java
+│   │   └── ProductService.java
+│   └── resources/
+│       ├── application.properties
+│       └── db/migration/
+│           ├── V1__create_product_tables.sql
+│           └── V2__seed_products.sql
+└── test/
+    ├── java/tech/draaisma/products/ProductControllerTest.java
+    └── resources/
+        ├── application-test.properties
+        └── db/test-migration/
+Dockerfile
+build.gradle.kts
+gradlew
+```
+
+## Tech Stack
+
+| Layer             | Technology                          |
+| ----------------- | ----------------------------------- |
+| Framework         | Micronaut 5                         |
+| Language          | Java 27                              |
+| Build             | Gradle wrapper                       |
+| Persistence       | Hibernate, Jakarta Persistence       |
+| Database          | PostgreSQL                           |
+| Schema management | Flyway                               |
+| Tests             | JUnit 5, HSQLDB                      |
+| Container runtime | Eclipse Temurin 27 JRE               |
+
+## Running Locally
+
+**Prerequisites:** JDK 27 and PostgreSQL. The default local connection expects a database named `showcase`, user `showcase`, and password `change-me`.
+
+From the Showcase repository root, start the PostgreSQL service:
+
+```bash
+docker compose -f infrastructure/development/docker/docker-compose.yml up -d postgres
+```
+
+Then start the API from the Micronaut project directory:
+
+```bash
+cd backend/micronaut
+./gradlew run
+```
+
+The service listens on `http://localhost:8080`. On startup, Flyway creates the `micronaut` schema and applies the product table and seed-data migrations. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+
+## Running Tests
 
 ```bash
 ./gradlew test
 ```
 
-## Feature serialization-jackson documentation
+Tests use an in-memory HSQLDB database and test-specific Flyway migrations, so a running PostgreSQL instance is not required. The integration test checks the `GET /api/products` response and seeded test data.
 
+## Building
 
-- [Micronaut Serialization Jackson Core documentation](https://micronaut-projects.github.io/micronaut-serialization/latest/guide/)
+Build the executable shadow JAR:
 
+```bash
+./gradlew shadowJar
+```
 
-## Feature hibernate-jpa documentation
+The JAR is written to `build/libs/`.
 
+## Docker Compose
 
-- [Micronaut Hibernate JPA documentation](https://micronaut-projects.github.io/micronaut-sql/latest/guide/index.html#hibernate)
+The API is part of the Showcase Compose stack. From the Showcase repository root, build and start Micronaut and its PostgreSQL dependency:
 
+```bash
+docker compose -f infrastructure/development/docker/docker-compose.yml up --build micronaut
+```
 
-## Feature micronaut-aot documentation
+The API is available at `http://localhost:8082`. To start the full Showcase stack, including the Angular client and Garage image service, omit the service name:
 
+```bash
+docker compose -f infrastructure/development/docker/docker-compose.yml up --build
+```
 
-- [Micronaut AOT documentation](https://micronaut-projects.github.io/micronaut-aot/latest/guide/)
+Inside Compose, Micronaut connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://micronaut:8080`.
 
+## Configuration
 
+The datasource defaults are suitable for local development. Override them with environment variables:
+
+| Variable                       | Default                                        | Purpose                       |
+| ------------------------------ | ---------------------------------------------- | ----------------------------- |
+| `DATASOURCES_DEFAULT_URL`       | `jdbc:postgresql://localhost:5432/showcase`    | JDBC connection URL            |
+| `DATASOURCES_DEFAULT_USERNAME`  | `showcase`                                     | Database username              |
+| `DATASOURCES_DEFAULT_PASSWORD`  | `change-me`                                    | Database password              |
+| `APP_DB_NAME`                  | `showcase`                                     | Database name used in the URL  |
+| `APP_DB_USER`                  | `showcase`                                     | Fallback database username     |
+| `APP_DB_PASSWORD`              | `change-me`                                    | Fallback database password     |
+| `MICRONAUT_SERVER_PORT`        | `8080`                                         | HTTP port inside the service   |
+| `MICRONAUT_PORT`               | `8082`                                         | Host port published by Compose |
+
+The explicit datasource variables take precedence over their `APP_DB_*` fallbacks. Flyway manages the `micronaut` schema; Hibernate validates the migrated schema rather than generating tables.
+
+The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

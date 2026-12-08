@@ -1,27 +1,80 @@
 # Showcase Quarkus API
 
-A Quarkus implementation of the Showcase product catalogue API. It exposes the same read-only endpoint and response format as the Spring Boot service, while managing its own PostgreSQL schema and seed data.
+A Quarkus service that exposes the Showcase product catalogue over a read-only REST API. Product and category data is stored in PostgreSQL, and Flyway creates and seeds the database schema on startup.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [API](#api)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Running Locally](#running-locally)
+- [Running Tests](#running-tests)
+- [Building](#building)
+- [Docker Compose](#docker-compose)
+- [Configuration](#configuration)
+
+## Architecture
+
+```text
+Angular client
+    │ GET /api/products
+    ▼
+Quarkus REST resource
+    │
+    ▼
+Product service → JPA repository
+    │
+    ▼
+PostgreSQL (quarkus schema)
+```
+
+Flyway applies the database migrations at startup. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
 
 ## API
 
-| Method | Path | Description |
-| ------ | ---- | ----------- |
-| `GET` | `/api/products` | Returns all products ordered by ascending ID. |
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| `GET`  | `/api/products` | Returns all products ordered by ascending ID. |
+
+Example:
 
 ```bash
 curl http://localhost:8081/api/products
 ```
 
-The JSON response contains `id`, `title`, `price`, `description`, `category`, `image`, and a nested `rating` object with `rate` and `count`. Category is serialized as a string, matching the Spring Boot API. Product image URLs point to Garage; the API does not serve image files itself.
+Example response:
 
-## Database and Migrations
+```json
+[
+  {
+    "id": 1,
+    "title": "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+    "price": 109.95,
+    "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
+    "category": "men's clothing",
+    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "rating": {
+      "rate": 3.9,
+      "count": 120
+    }
+  }
+]
+```
 
-Quarkus owns its catalogue data in the PostgreSQL `quarkus` schema. Flyway applies the migrations in `src/main/resources/db/migration/` at startup:
+Each product response contains:
 
-- `V1__create_product_tables.sql` creates the category and product tables.
-- `V2__seed_products.sql` inserts the same 20 products and four categories used by the Spring Boot implementation.
+| Field         | Type   | Description                            |
+| ------------- | ------ | -------------------------------------- |
+| `id`          | number | Product identifier                     |
+| `title`       | string | Product title                          |
+| `price`       | number | Product price                          |
+| `description` | string | Product description                    |
+| `category`    | string | Category name                          |
+| `image`       | string | Product image URL                      |
+| `rating`      | object | Rating with numeric `rate` and `count` |
 
-Hibernate validates the schema created by Flyway. The `springboot` schema and its migrations are independent; each backend seeds and queries its own schema.
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
 
 ## Project Structure
 
@@ -31,8 +84,8 @@ src/
 │   ├── java/tech/draaisma/products/
 │   │   ├── Category.java
 │   │   ├── Product.java
+│   │   ├── ProductController.java
 │   │   ├── ProductRepository.java
-│   │   ├── ProductResource.java
 │   │   └── ProductService.java
 │   └── resources/
 │       ├── application.properties
@@ -40,13 +93,7 @@ src/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    ├── java/tech/draaisma/products/
-    │   └── ProductResourceTest.java
-    └── resources/
-        ├── application.properties
-        └── db/test-migration/
-            ├── V1__create_test_products.sql
-            └── V2__seed_test_products.sql
+    └── java/tech/draaisma/products/ProductControllerTest.java
 Dockerfile
 pom.xml
 mvnw
@@ -54,34 +101,35 @@ mvnw
 
 ## Tech Stack
 
-| Layer | Technology |
-| ----- | ---------- |
-| Framework | Quarkus 4 |
-| Language | Java 27 |
-| REST and JSON | Quarkus REST with Jackson |
-| Persistence | Hibernate ORM |
-| Database | PostgreSQL |
-| Schema management | Flyway |
-| Tests | JUnit 5, REST Assured, Quarkus test harness, HSQLDB |
-| Build | Maven wrapper |
+| Layer             | Technology                       |
+| ----------------- | -------------------------------- |
+| Framework         | Quarkus                          |
+| Language          | Java 27                          |
+| Build             | Maven wrapper                    |
+| Persistence       | Hibernate ORM, Jakarta Persistence |
+| Database          | PostgreSQL                       |
+| Schema management | Flyway                           |
+| Tests             | JUnit 5, REST Assured, HSQLDB    |
+| Container runtime | Eclipse Temurin 27 JRE           |
 
 ## Running Locally
 
-**Prerequisites:** JDK 27 and PostgreSQL. The default development connection uses database `showcase`, username `showcase`, and password `change-me`.
+**Prerequisites:** JDK 27 and PostgreSQL. The default local connection expects a database named `showcase`, user `showcase`, and password `change-me`.
 
-From the Showcase repository root, start PostgreSQL:
+From the Showcase repository root, start the PostgreSQL service:
 
 ```bash
 docker compose -f infrastructure/development/docker/docker-compose.yml up -d postgres
 ```
 
-From this Quarkus project directory, start dev mode:
+Then start the API from the Quarkus project directory:
 
 ```bash
+cd backend/quarkus
 ./mvnw quarkus:dev
 ```
 
-The API listens at `http://localhost:8081`, leaving port 8080 available for Spring Boot. Quarkus runs its Flyway migrations at startup.
+The service listens on `http://localhost:8081`. On startup, Flyway creates the `quarkus` schema and applies the product table and seed-data migrations. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -89,26 +137,49 @@ The API listens at `http://localhost:8081`, leaving port 8080 available for Spri
 ./mvnw test
 ```
 
-The single `ProductResourceTest` starts the Quarkus application with an in-memory HSQLDB database and test-specific Flyway migrations. It verifies the seeded test products and API response without requiring PostgreSQL or Docker.
+Tests use the test profile with an in-memory HSQLDB database and test-specific Flyway migrations, so a running PostgreSQL instance is not required. The integration test checks the `GET /api/products` response and seeded test data.
+
+## Building
+
+Build the application:
+
+```bash
+./mvnw package
+```
+
+The packaged application is written to `target/quarkus-app/`.
 
 ## Docker Compose
 
-From the Showcase repository root, build and start Quarkus with PostgreSQL:
+The API is part of the Showcase Compose stack. From the Showcase repository root, build and start Quarkus and its PostgreSQL dependency:
 
 ```bash
 docker compose -f infrastructure/development/docker/docker-compose.yml up --build quarkus
 ```
 
-The API is available at `http://localhost:8081/api/products`. The Compose service connects to PostgreSQL using the `postgres` service name and runs its own migrations at startup. Set `QUARKUS_PORT` to change the host port. The container is built with a Java 27 JDK and runs on a Java 27 JRE as the unprivileged user `10001`.
+The API is available at `http://localhost:8081`. To start the full Showcase stack, including the Angular client and Garage image service, omit the service name:
+
+```bash
+docker compose -f infrastructure/development/docker/docker-compose.yml up --build
+```
+
+Inside Compose, Quarkus connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://quarkus:8080`.
 
 ## Configuration
 
-| Variable | Default | Purpose |
-| -------- | ------- | ------- |
-| `QUARKUS_DATASOURCE_JDBC_URL` | `jdbc:postgresql://localhost:5432/showcase` | JDBC URL for dev and production |
-| `QUARKUS_DATASOURCE_USERNAME` | `showcase` | Database username |
-| `QUARKUS_DATASOURCE_PASSWORD` | `change-me` | Database password |
-| `QUARKUS_HTTP_PORT` | `8081` in dev mode | Quarkus HTTP port in dev mode |
-| `QUARKUS_PORT` | `8081` | Host port in Docker Compose |
+The datasource defaults are suitable for local development. Override them with environment variables:
 
-The datasource settings can also be supplied through the Showcase Compose variables `APP_DB_NAME`, `APP_DB_USER`, and `APP_DB_PASSWORD`. These defaults are for local development only; the API does not provide authentication.
+| Variable                     | Default                                     | Purpose                        |
+| ---------------------------- | ------------------------------------------- | ------------------------------ |
+| `QUARKUS_DATASOURCE_JDBC_URL`| `jdbc:postgresql://localhost:5432/showcase` | JDBC connection URL             |
+| `QUARKUS_DATASOURCE_USERNAME`| `showcase`                                  | Database username               |
+| `QUARKUS_DATASOURCE_PASSWORD`| `change-me`                                 | Database password               |
+| `APP_DB_NAME`                | `showcase`                                  | Database name used in the URL   |
+| `APP_DB_USER`                | `showcase`                                  | Fallback database username      |
+| `APP_DB_PASSWORD`            | `change-me`                                 | Fallback database password      |
+| `QUARKUS_HTTP_PORT`          | `8081` in development                      | HTTP port for local development |
+| `QUARKUS_PORT`               | `8081`                                      | Host port published by Compose  |
+
+The explicit `QUARKUS_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Flyway manages the `quarkus` schema; Hibernate validates the migrated schema rather than generating tables.
+
+The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

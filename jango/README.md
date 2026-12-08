@@ -1,67 +1,171 @@
-# Jango Products API
+# Showcase Django API
 
-This project is an API-only Django implementation of the product catalogue endpoints in the Spring Boot, Quarkus, and Micronaut services.
+A Django service that exposes the Showcase product catalogue over a read-only REST API. Product and category data is stored in PostgreSQL when `DATABASE_URL` is configured; local development can use SQLite.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [API](#api)
+- [Project Structure](#project-structure)
+- [Tech Stack](#tech-stack)
+- [Running Locally](#running-locally)
+- [Running Tests](#running-tests)
+- [Building](#building)
+- [Docker Compose](#docker-compose)
+- [Configuration](#configuration)
+
+## Architecture
+
+```text
+Angular client
+    │ GET /api/products
+    ▼
+Django REST view
+    │
+    ▼
+Product and category models
+    │
+    ├── PostgreSQL (django schema)
+    └── SQLite (local development default)
+```
+
+Django migrations create the product tables and seed the catalogue. With PostgreSQL, the app uses the `django` schema. The catalogue contains 20 seeded products across four categories. Product image URLs point to the Showcase Garage image service; the API stores and returns those URLs rather than serving image files itself.
 
 ## API
 
-```http
-GET /api/products
-```
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| `GET`  | `/api/products` | Returns all products ordered by ascending ID. |
 
-The endpoint returns products ordered by ID as JSON. Each item has the same response shape as the Java APIs:
-
-```json
-{
-  "id": 1,
-  "title": "Product title",
-  "price": 12.5,
-  "description": "Product description",
-  "category": "electronics",
-  "image": "https://example.test/product.png",
-  "rating": {
-    "rate": 4.5,
-    "count": 7
-  }
-}
-```
-
-The endpoint is read-only. Product and category records are stored in the `products` and `categories` tables, isolated in PostgreSQL's `django` schema when using PostgreSQL. The initial migration creates that schema and seeds the same catalogue used by the Java backends.
-
-## Local development
-
-Requires Python 3.15 and [uv](https://docs.astral.sh/uv/).
+Example:
 
 ```bash
+curl http://localhost:8000/api/products
+```
+
+Example response:
+
+```json
+[
+  {
+    "id": 1,
+    "title": "Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops",
+    "price": 109.95,
+    "description": "Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday",
+    "category": "men's clothing",
+    "image": "http://showcase-images.web.garage.localhost:3902/81fPKd-2AYL._AC_SL1500_t.png",
+    "rating": {
+      "rate": 3.9,
+      "count": 120
+    }
+  }
+]
+```
+
+Each product response contains:
+
+| Field         | Type   | Description                            |
+| ------------- | ------ | -------------------------------------- |
+| `id`          | number | Product identifier                     |
+| `title`       | string | Product title                          |
+| `price`       | number | Product price                          |
+| `description` | string | Product description                    |
+| `category`    | string | Category name                          |
+| `image`       | string | Product image URL                      |
+| `rating`      | object | Rating with numeric `rate` and `count` |
+
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The `image` field is a URL served by the Garage web service; the API does not proxy or return the image contents.
+
+## Project Structure
+
+```text
+config/
+├── settings.py
+├── urls.py
+└── wsgi.py
+src/products/
+├── migrations/
+├── models.py
+├── tests.py
+└── views.py
+manage.py
+pyproject.toml
+uv.lock
+Dockerfile
+```
+
+## Tech Stack
+
+| Layer             | Technology                       |
+| ----------------- | -------------------------------- |
+| Framework         | Django                           |
+| Language          | Python 3.15                      |
+| Dependency manager| uv                               |
+| Persistence       | Django ORM                       |
+| Database          | PostgreSQL, SQLite for local use |
+| Schema management | Django migrations                |
+| Tests             | Django test framework            |
+| Container runtime | Python slim image                |
+
+## Running Locally
+
+**Prerequisites:** Python 3.15 and uv. When `DATABASE_URL` is unset, local development uses `db.sqlite3` and does not require PostgreSQL.
+
+From the Django project directory:
+
+```bash
+cd backend/jango
 uv sync
 uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-The API is available at <http://localhost:8000/api/products>. Without a database URL, the project uses its local SQLite database. To use PostgreSQL, set `DATABASE_URL` before migrating or starting the server:
+The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before running migrations; the database must exist and the user must have permission to create objects in the `django` schema. Product image URLs point to Garage at `http://showcase-images.web.garage.localhost:3902`. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+
+## Running Tests
 
 ```bash
-DATABASE_URL=postgresql://showcase:change-me@localhost:5432/showcase \
-  uv run python manage.py migrate
-DATABASE_URL=postgresql://showcase:change-me@localhost:5432/showcase \
-  uv run python manage.py runserver
+uv run python manage.py test products
 ```
 
-The PostgreSQL connection uses the `django,public` search path. The migration creates the `django` schema if it does not exist. Override `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` for non-local environments; the checked-in defaults are for local development only.
+With `DATABASE_URL` unset, Django creates its test database using in-memory SQLite, so PostgreSQL is not required. If `DATABASE_URL` is set, tests use a PostgreSQL test database instead.
 
-## Docker
+## Building
 
-Build and run the API with the Showcase PostgreSQL service from the repository root:
+Build the Python distribution:
+
+```bash
+uv build
+```
+
+The source distribution and wheel are written to `dist/`.
+
+## Docker Compose
+
+The API is part of the Showcase Compose stack. From the Showcase repository root, build and start Django and its PostgreSQL dependency:
 
 ```bash
 docker compose -f infrastructure/development/docker/docker-compose.yml up --build django
 ```
 
-Compose exposes the API at <http://localhost:8083/api/products>. Set `DJANGO_PORT` to change the host port. The container runs database migrations at startup and serves the API with Gunicorn.
-
-## Tests
-
-The integration tests use Django's test client and an isolated SQLite test database:
+The API is available at `http://localhost:8083`. To start the full Showcase stack, including the Angular client and Garage image service, omit the service name:
 
 ```bash
-uv run python manage.py test products
+docker compose -f infrastructure/development/docker/docker-compose.yml up --build
 ```
+
+Inside Compose, Django connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://django:8000`.
+
+## Configuration
+
+The service supports the following environment variables:
+
+| Variable              | Default      | Purpose                                  |
+| --------------------- | ------------ | ---------------------------------------- |
+| `DATABASE_URL`         | SQLite (`db.sqlite3`) | Database connection URL                |
+| `DJANGO_SECRET_KEY`    | Local development key | Django secret key                      |
+| `DJANGO_DEBUG`         | `true` locally         | Enables Django debug mode               |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,testserver` | Comma-separated allowed host names |
+| `DJANGO_PORT`          | `8083`                 | Host port published by Compose          |
+
+The Django server listens on port `8000`; `DJANGO_PORT` configures only the host port published by Compose. The Compose configuration sets `DJANGO_DEBUG=false` and `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1`. When using PostgreSQL, the app creates and uses the `django` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
