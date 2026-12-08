@@ -1,0 +1,11 @@
+@AspNetBackend_HostAddress = http://localhost:5171
+
+GET {{AspNetBackend_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{AspNetBackend_HostAddress}}/api/products
+Accept: application/json
+
+###
