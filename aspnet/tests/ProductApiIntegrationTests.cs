@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using AspNetBackend.Data;
-using AspNetBackend.Models;
+using Tech.Draaisma.Data;
+using Tech.Draaisma.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
-namespace AspNetBackend.IntegrationTests;
+namespace Tech.Draaisma.IntegrationTests;
 
 public sealed class ProductApiIntegrationTests(SqliteApiFixture fixture)
     : IClassFixture<SqliteApiFixture>

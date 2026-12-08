@@ -1,8 +1,8 @@
-using AspNetBackend.Data;
+using Tech.Draaisma.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace AspNetBackend.Migrations;
+namespace Tech.Draaisma.Migrations;
 
 [DbContext(typeof(ProductDbContext))]
 [Migration("20261207210000_InitialProducts")]
@@ -26,7 +26,7 @@ public sealed class InitialProducts : Migration
     private static string ReadCatalogSql()
     {
         const string resourceName =
-            "AspNetBackend.Migrations.InitialProducts.sql";
+            "Tech.Draaisma.Migrations.InitialProducts.sql";
         var assembly = typeof(InitialProducts).Assembly;
         using var stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException(

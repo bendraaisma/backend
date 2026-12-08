@@ -1,4 +1,4 @@
-namespace AspNetBackend.Models;
+namespace Tech.Draaisma.Models;
 
 /// <summary>A product returned by the product catalogue API.</summary>
 public sealed record ProductResponse(

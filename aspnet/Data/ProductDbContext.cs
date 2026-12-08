@@ -1,7 +1,7 @@
-using AspNetBackend.Models;
+using Tech.Draaisma.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AspNetBackend.Data;
+namespace Tech.Draaisma.Data;
 
 public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
     : DbContext(options)

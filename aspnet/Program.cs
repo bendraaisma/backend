@@ -1,5 +1,5 @@
-using AspNetBackend.Data;
-using AspNetBackend.Services;
+using Tech.Draaisma.Data;
+using Tech.Draaisma.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);

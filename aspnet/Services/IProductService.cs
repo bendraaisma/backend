@@ -1,6 +1,6 @@
-using AspNetBackend.Models;
+using Tech.Draaisma.Models;
 
-namespace AspNetBackend.Services;
+namespace Tech.Draaisma.Services;
 
 public interface IProductService
 {

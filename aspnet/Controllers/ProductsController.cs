@@ -1,8 +1,8 @@
-using AspNetBackend.Models;
-using AspNetBackend.Services;
+using Tech.Draaisma.Models;
+using Tech.Draaisma.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AspNetBackend.Controllers;
+namespace Tech.Draaisma.Controllers;
 
 [ApiController]
 [Route("api/products")]

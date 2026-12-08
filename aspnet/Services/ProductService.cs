@@ -1,8 +1,8 @@
-using AspNetBackend.Data;
-using AspNetBackend.Models;
+using Tech.Draaisma.Data;
+using Tech.Draaisma.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AspNetBackend.Services;
+namespace Tech.Draaisma.Services;
 
 public sealed class ProductService(ProductDbContext dbContext) : IProductService
 {

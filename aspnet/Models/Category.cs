@@ -1,4 +1,4 @@
-namespace AspNetBackend.Models;
+namespace Tech.Draaisma.Models;
 
 public sealed class Category
 {
