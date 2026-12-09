@@ -1,0 +1,792 @@
+include:
+  - template: Auto-DevOps.gitlab-ci.yml
+
+variables:
+  KUBE_CONTEXT: "bernard/infrastructure:showcase"
+  KUBE_NAMESPACE: "staging-showcase"
+  BUILD_DISABLED: "true"
+  DAST_DISABLED: "true"
+  BROWSER_PERFORMANCE_DISABLED: "true"
+  LOAD_PERFORMANCE_DISABLED: "true"
+  REVIEW_DISABLED: "true"
+
+workflow:
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+        - fast/**/*
+        - jango/**/*
+        - micronaut/**/*
+        - nestjs/**/*
+        - quarkus/**/*
+        - springboot/**/*
+      when: always
+    - when: never
+
+validate_ci:
+  stage: build
+  image: alpine:3.22
+  script:
+    - echo "Backend CI configuration loaded; application jobs are path-gated."
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+
+.build_backend_app:
+  stage: build
+  image:
+    name: ghcr.io/osscontainertools/kaniko:debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}/${APP_DIRECTORY}"
+      --dockerfile "${CI_PROJECT_DIR}/${APP_DIRECTORY}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/${APP_NAME}:${CI_COMMIT_SHA}"
+      --cache=true
+
+build_springboot:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: springboot
+    APP_DIRECTORY: springboot
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+build_quarkus:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: quarkus
+    APP_DIRECTORY: quarkus
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+build_micronaut:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: micronaut
+    APP_DIRECTORY: micronaut
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+build_django:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: django
+    APP_DIRECTORY: jango
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+build_fast:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: fast
+    APP_DIRECTORY: fast
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+build_aspnet:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: aspnet
+    APP_DIRECTORY: aspnet
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+build_nestjs:
+  extends: .build_backend_app
+  variables:
+    APP_NAME: nestjs
+    APP_DIRECTORY: nestjs
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
+test_springboot:
+  stage: test
+  image: eclipse-temurin:27-jdk
+  script:
+    - cd springboot
+    - ./gradlew --no-daemon test
+  needs:
+    - build_springboot
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+test_quarkus:
+  stage: test
+  image: eclipse-temurin:27-jdk
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends unzip
+    - rm -rf /var/lib/apt/lists/*
+  script:
+    - cd quarkus
+    - ./mvnw --batch-mode test
+  needs:
+    - build_quarkus
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+test_micronaut:
+  stage: test
+  image: eclipse-temurin:27-jdk
+  script:
+    - cd micronaut
+    - ./gradlew --no-daemon test
+  needs:
+    - build_micronaut
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+test_django:
+  stage: test
+  image: python:3.15-slim
+  before_script:
+    - pip install --no-cache-dir uv
+    - cd jango
+    - uv sync --frozen --no-dev --no-install-project
+  script:
+    - uv run python manage.py test products
+  needs:
+    - build_django
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+test_fast:
+  stage: test
+  image: python:3.15-slim
+  before_script:
+    - pip install --no-cache-dir uv
+    - cd fast
+    - uv sync --frozen --group dev --no-install-project
+  script:
+    - uv run --group dev python -m unittest discover -s tests -v
+  needs:
+    - build_fast
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+test_aspnet:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  script:
+    - cd aspnet
+    - dotnet test tests/AspNetBackend.IntegrationTests.csproj
+  needs:
+    - build_aspnet
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+test_nestjs:
+  stage: test
+  image: node:24
+  before_script:
+    - cd nestjs
+    - npm ci
+  script:
+    - npm run test:e2e
+  needs:
+    - build_nestjs
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
+.backend_container_scan:
+  stage: test
+  image: "$CS_ANALYZER_IMAGE"
+  variables:
+    GIT_STRATEGY: none
+    CS_IMAGE: "$CI_REGISTRY_IMAGE/${APP_NAME}:$CI_COMMIT_SHA"
+    CS_REGISTRY_USER: "$CI_REGISTRY_USER"
+    CS_REGISTRY_PASSWORD: "$CI_REGISTRY_PASSWORD"
+  script:
+    - gtcs scan
+  allow_failure: true
+  artifacts:
+    reports:
+      container_scanning: gl-container-scanning-report.json
+      cyclonedx: "**/gl-sbom-*.cdx.json"
+    paths:
+      - gl-container-scanning-report.json
+      - gl-dependency-scanning-report.json
+      - "**/gl-sbom-*.cdx.json"
+
+container_scanning_springboot:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: springboot
+  needs:
+    - build_springboot
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+container_scanning_quarkus:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: quarkus
+  needs:
+    - build_quarkus
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+container_scanning_micronaut:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: micronaut
+  needs:
+    - build_micronaut
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+container_scanning_django:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: django
+  needs:
+    - build_django
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+container_scanning_fast:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: fast
+  needs:
+    - build_fast
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+container_scanning_aspnet:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: aspnet
+  needs:
+    - build_aspnet
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+container_scanning_nestjs:
+  extends: .backend_container_scan
+  variables:
+    APP_NAME: nestjs
+  needs:
+    - build_nestjs
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
+.staging_kubectl:
+  stage: staging
+  image:
+    name: registry.gitlab.com/gitlab-org/cluster-integration/auto-deploy-image:v2.150.0
+    entrypoint: [""]
+  before_script:
+    - kubectl config use-context "$KUBE_CONTEXT"
+    - kubectl get namespace "$KUBE_NAMESPACE"
+
+.production_kubectl:
+  extends: .staging_kubectl
+  stage: production
+  variables:
+    KUBE_NAMESPACE: showcase
+
+staging_registry_secret:
+  extends: .staging_kubectl
+  resource_group: staging-showcase-registry
+  environment:
+    name: staging
+  script:
+    - |
+      if [ -z "${CI_DEPLOY_USER:-}" ] || [ -z "${CI_DEPLOY_PASSWORD:-}" ]; then
+        echo "Configure a GitLab Deploy Token with read_registry so Kubernetes can pull images after this job exits." >&2
+        exit 1
+      fi
+      kubectl create secret docker-registry backend-registry \
+        --namespace="$KUBE_NAMESPACE" \
+        --docker-server="$CI_REGISTRY" \
+        --docker-username="$CI_DEPLOY_USER" \
+        --docker-password="$CI_DEPLOY_PASSWORD" \
+        --dry-run=client \
+        --output=yaml | kubectl apply -f -
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+        - fast/**/*
+        - jango/**/*
+        - micronaut/**/*
+        - nestjs/**/*
+        - quarkus/**/*
+        - springboot/**/*
+
+production_registry_secret:
+  extends: .production_kubectl
+  resource_group: showcase-registry
+  environment:
+    name: production
+  script:
+    - |
+      if [ -z "${CI_DEPLOY_USER:-}" ] || [ -z "${CI_DEPLOY_PASSWORD:-}" ]; then
+        echo "Configure a GitLab Deploy Token with read_registry so Kubernetes can pull images after the CI job exits." >&2
+        exit 1
+      fi
+      kubectl create secret docker-registry backend-registry \
+        --namespace="$KUBE_NAMESPACE" \
+        --docker-server="$CI_REGISTRY" \
+        --docker-username="$CI_DEPLOY_USER" \
+        --docker-password="$CI_DEPLOY_PASSWORD" \
+        --dry-run=client \
+        --output=yaml | kubectl apply -f -
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+        - fast/**/*
+        - jango/**/*
+        - micronaut/**/*
+        - nestjs/**/*
+        - quarkus/**/*
+        - springboot/**/*
+      when: manual
+
+.backend_app_workload:
+  extends: .staging_kubectl
+  script:
+    - |
+      cat <<EOF | kubectl apply -f -
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ${APP_NAME}
+        namespace: ${KUBE_NAMESPACE}
+        labels:
+          app.kubernetes.io/name: ${APP_NAME}
+          app.kubernetes.io/part-of: showcase
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: ${APP_NAME}
+        template:
+          metadata:
+            labels:
+              app.kubernetes.io/name: ${APP_NAME}
+              app.kubernetes.io/part-of: showcase
+          spec:
+            imagePullSecrets:
+              - name: backend-registry
+            containers:
+              - name: ${APP_NAME}
+                image: ${CI_REGISTRY_IMAGE}/${APP_NAME}:${CI_COMMIT_SHA}
+                imagePullPolicy: IfNotPresent
+                env:
+                  - name: APP_DB_NAME
+                    valueFrom:
+                      secretKeyRef:
+                        name: showcase-postgres
+                        key: APP_DB_NAME
+                  - name: APP_DB_USER
+                    valueFrom:
+                      secretKeyRef:
+                        name: showcase-postgres
+                        key: APP_DB_USER
+                  - name: APP_DB_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: showcase-postgres
+                        key: APP_DB_PASSWORD
+                  - name: SPRING_DATASOURCE_URL
+                    value: "jdbc:postgresql://postgres:5432/\$(APP_DB_NAME)"
+                  - name: SPRING_DATASOURCE_USERNAME
+                    value: "\$(APP_DB_USER)"
+                  - name: SPRING_DATASOURCE_PASSWORD
+                    value: "\$(APP_DB_PASSWORD)"
+                  - name: QUARKUS_DATASOURCE_JDBC_URL
+                    value: "jdbc:postgresql://postgres:5432/\$(APP_DB_NAME)"
+                  - name: QUARKUS_DATASOURCE_USERNAME
+                    value: "\$(APP_DB_USER)"
+                  - name: QUARKUS_DATASOURCE_PASSWORD
+                    value: "\$(APP_DB_PASSWORD)"
+                  - name: DATASOURCES_DEFAULT_URL
+                    value: "jdbc:postgresql://postgres:5432/\$(APP_DB_NAME)"
+                  - name: DATASOURCES_DEFAULT_USERNAME
+                    value: "\$(APP_DB_USER)"
+                  - name: DATASOURCES_DEFAULT_PASSWORD
+                    value: "\$(APP_DB_PASSWORD)"
+                  - name: DATABASE_URL
+                    value: "postgresql://\$(APP_DB_USER):\$(APP_DB_PASSWORD)@postgres:5432/\$(APP_DB_NAME)"
+                  - name: ConnectionStrings__Products
+                    value: "Host=postgres;Port=5432;Database=\$(APP_DB_NAME);Username=\$(APP_DB_USER);Password=\$(APP_DB_PASSWORD)"
+                  - name: ASPNETCORE_ENVIRONMENT
+                    value: Production
+                  - name: DJANGO_DEBUG
+                    value: "false"
+                  - name: DJANGO_SECRET_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: showcase-application-secrets
+                        key: DJANGO_SECRET_KEY
+                  - name: DJANGO_ALLOWED_HOSTS
+                    value: "staging-showcase.draaisma.tech,showcase.draaisma.tech,localhost,127.0.0.1"
+                ports:
+                  - name: http
+                    containerPort: ${APP_PORT}
+                    protocol: TCP
+                readinessProbe:
+                  tcpSocket:
+                    port: http
+                  initialDelaySeconds: 15
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+                  failureThreshold: 6
+      EOF
+    - |
+      cat <<EOF | kubectl apply -f -
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: ${APP_NAME}
+        namespace: ${KUBE_NAMESPACE}
+        labels:
+          app.kubernetes.io/name: ${APP_NAME}
+          app.kubernetes.io/part-of: showcase
+      spec:
+        type: ClusterIP
+        selector:
+          app.kubernetes.io/name: ${APP_NAME}
+        ports:
+          - name: http
+            port: ${APP_PORT}
+            targetPort: http
+            protocol: TCP
+      EOF
+    - kubectl rollout status "deployment/${APP_NAME}" --namespace="$KUBE_NAMESPACE" --timeout=5m
+
+.staging_backend_app:
+  extends: .backend_app_workload
+  stage: staging
+  environment:
+    name: staging
+
+.production_backend_app:
+  extends: .backend_app_workload
+  stage: production
+  environment:
+    name: production
+  variables:
+    KUBE_NAMESPACE: showcase
+
+staging_springboot:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: springboot
+    APP_PORT: "8080"
+  needs:
+    - build_springboot
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+production_springboot:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: springboot
+    APP_PORT: "8080"
+  needs:
+    - staging_springboot
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+      when: manual
+
+staging_quarkus:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: quarkus
+    APP_PORT: "8080"
+  needs:
+    - build_quarkus
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+production_quarkus:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: quarkus
+    APP_PORT: "8080"
+  needs:
+    - staging_quarkus
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+      when: manual
+
+staging_micronaut:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: micronaut
+    APP_PORT: "8080"
+  needs:
+    - build_micronaut
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+production_micronaut:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: micronaut
+    APP_PORT: "8080"
+  needs:
+    - staging_micronaut
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+      when: manual
+
+staging_django:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: django
+    APP_PORT: "8000"
+  needs:
+    - build_django
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+production_django:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: django
+    APP_PORT: "8000"
+  needs:
+    - staging_django
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+      when: manual
+
+staging_fast:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: fast
+    APP_PORT: "8000"
+  needs:
+    - build_fast
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+production_fast:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: fast
+    APP_PORT: "8000"
+  needs:
+    - staging_fast
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+      when: manual
+
+staging_aspnet:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: aspnet
+    APP_PORT: "8080"
+  needs:
+    - build_aspnet
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+production_aspnet:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: aspnet
+    APP_PORT: "8080"
+  needs:
+    - staging_aspnet
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+      when: manual
+
+staging_nestjs:
+  extends: .staging_backend_app
+  variables:
+    APP_NAME: nestjs
+    APP_PORT: "3000"
+  needs:
+    - build_nestjs
+    - staging_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
+production_nestjs:
+  extends: .production_backend_app
+  variables:
+    APP_NAME: nestjs
+    APP_PORT: "3000"
+  needs:
+    - staging_nestjs
+    - production_registry_secret
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+      when: manual
+
+build:
+  rules:
+    - when: never
+
+test:
+  rules:
+    - when: never
+
+container_scanning:
+  rules:
+    - when: never
+
+review:
+  rules:
+    - when: never
+
+stop_review:
+  rules:
+    - when: never
+
+staging:
+  rules:
+    - when: never
+
+canary:
+  rules:
+    - when: never
+
+production:
+  rules:
+    - when: never
+
+production_manual:
+  rules:
+    - when: never
+
+"timed rollout 10%":
+  rules:
+    - when: never
+
+"timed rollout 25%":
+  rules:
+    - when: never
+
+"timed rollout 50%":
+  rules:
+    - when: never
+
+"timed rollout 100%":
+  rules:
+    - when: never
+
+"rollout 10%":
+  rules:
+    - when: never
+
+"rollout 25%":
+  rules:
+    - when: never
+
+"rollout 50%":
+  rules:
+    - when: never
+
+"rollout 100%":
+  rules:
+    - when: never
