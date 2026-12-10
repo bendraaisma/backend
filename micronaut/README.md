@@ -132,7 +132,7 @@ cd backend/micronaut
 ./gradlew run
 ```
 
-The service listens on `http://localhost:8080`. On startup, Flyway creates the `micronaut` schema and applies the product table and seed-data migrations. Product image paths are resolved by Angular using its configured Garage image base URL. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8080`. On startup, Flyway creates the `micronaut` schema and applies the product table and seed-data migrations. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -167,6 +167,10 @@ docker compose -f infrastructure/development/docker/docker-compose.yml up --buil
 ```
 
 Inside Compose, Micronaut connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://micronaut:8080`.
+
+## Kubernetes deployment
+
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_micronaut` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Micronaut runs as the internal `ClusterIP` Service `micronaut` on port `8080`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
 
 ## Configuration
 
