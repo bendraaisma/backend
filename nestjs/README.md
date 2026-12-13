@@ -12,6 +12,7 @@ A NestJS service that exposes the Showcase product catalogue over a read-only RE
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -180,5 +181,6 @@ The service supports these environment variables:
 | -------------- | -------------------------------------------------------- | ----------------------------- |
 | `DATABASE_URL` | `postgresql://showcase:change-me@localhost:5432/showcase` | PostgreSQL connection URL      |
 | `PORT`         | `3000`                                                   | HTTP port inside the service   |
+| `NESTJS_PORT`  | `8086`                                                   | Host port published by Compose |
 
 The API creates and uses the `nestjs` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

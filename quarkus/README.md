@@ -12,6 +12,7 @@ A Quarkus service that exposes the Showcase product catalogue over a read-only R
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -178,12 +179,9 @@ The datasource defaults are suitable for local development. Override them with e
 | `QUARKUS_DATASOURCE_JDBC_URL`| `jdbc:postgresql://localhost:5432/showcase` | JDBC connection URL             |
 | `QUARKUS_DATASOURCE_USERNAME`| `showcase`                                  | Database username               |
 | `QUARKUS_DATASOURCE_PASSWORD`| `change-me`                                 | Database password               |
-| `APP_DB_NAME`                | `showcase`                                  | Database name used in the URL   |
-| `APP_DB_USER`                | `showcase`                                  | Fallback database username      |
-| `APP_DB_PASSWORD`            | `change-me`                                 | Fallback database password      |
 | `QUARKUS_HTTP_PORT`          | `8081` in development                      | HTTP port for local development |
 | `QUARKUS_PORT`               | `8081`                                      | Host port published by Compose  |
 
-The explicit `QUARKUS_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Flyway manages the `quarkus` schema; Hibernate validates the migrated schema rather than generating tables.
+Compose uses its `APP_DB_NAME`, `APP_DB_USER`, and `APP_DB_PASSWORD` variables to construct the `QUARKUS_DATASOURCE_*` settings; the standalone Quarkus application does not read those `APP_DB_*` variables directly. Flyway manages the `quarkus` schema; Hibernate validates the migrated schema rather than generating tables.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

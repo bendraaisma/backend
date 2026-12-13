@@ -12,6 +12,7 @@ A Django service that exposes the Showcase product catalogue over a read-only RE
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture

@@ -12,6 +12,7 @@ A Spring Boot service that exposes the Showcase product catalogue over a read-on
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
