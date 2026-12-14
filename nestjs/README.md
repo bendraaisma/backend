@@ -12,6 +12,7 @@ A NestJS service that exposes the Showcase product catalogue over a read-only RE
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -132,7 +133,7 @@ npm ci
 npm run start:dev
 ```
 
-The API listens on `http://localhost:3000`. On startup, the TypeORM migration creates the `nestjs` schema and seeds the catalogue. Product image paths are resolved by Angular using its configured Garage image base URL; to load those images in the browser, start the full Compose stack. See the [Showcase README](../../README.md).
+The API listens on `http://localhost:3000`. On startup, the TypeORM migration creates the `nestjs` schema and seeds the catalogue. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -168,6 +169,10 @@ docker compose -f infrastructure/development/docker/docker-compose.yml up --buil
 
 Inside Compose, NestJS connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://nestjs:3000`.
 
+## Kubernetes deployment
+
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_nestjs` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. NestJS runs as the internal `ClusterIP` Service `nestjs` on port `3000`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
+
 ## Configuration
 
 The service supports these environment variables:
@@ -176,5 +181,6 @@ The service supports these environment variables:
 | -------------- | -------------------------------------------------------- | ----------------------------- |
 | `DATABASE_URL` | `postgresql://showcase:change-me@localhost:5432/showcase` | PostgreSQL connection URL      |
 | `PORT`         | `3000`                                                   | HTTP port inside the service   |
+| `NESTJS_PORT`  | `8086`                                                   | Host port published by Compose |
 
 The API creates and uses the `nestjs` schema. The Compose stack's default database password is `change-me`; it is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

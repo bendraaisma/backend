@@ -12,6 +12,7 @@ A Spring Boot service that exposes the Showcase product catalogue over a read-on
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -135,8 +136,7 @@ cd backend/springboot
 ./gradlew bootRun
 ```
 
-The service listens on `http://localhost:8080`. On startup, Flyway creates the `springboot` schema and applies the product table and seed-data migrations.
-Product image paths are resolved by Angular using its configured Garage image base URL. To load those images in the browser, start the full Compose stack so Garage and the image-import service are running; see the [Showcase README](../../README.md) for image URL and hostname details.
+The service listens on `http://localhost:8080`. On startup, Flyway creates the `springboot` schema and applies the product table and seed-data migrations. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md) for image URL and hostname details.
 
 ## Running Tests
 
@@ -173,6 +173,10 @@ docker compose -f infrastructure/development/docker/docker-compose.yml up --buil
 Inside Compose, Spring Boot connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://springboot:8080`.
 
 The Dockerfile builds the application with Eclipse Temurin 27 JDK and runs the JAR in a smaller Temurin 27 JRE image as the unprivileged user `10001`.
+
+## Kubernetes deployment
+
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
 
 ## Configuration
 

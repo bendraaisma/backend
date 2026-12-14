@@ -12,6 +12,7 @@ A FastAPI service that exposes the Showcase product catalogue over a read-only R
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -121,7 +122,7 @@ uv run alembic upgrade head
 uv run uvicorn fast.main:app --reload
 ```
 
-The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fastapi` schema. Product image paths are resolved by Angular using its configured Garage image base URL. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fastapi` schema. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -156,6 +157,10 @@ docker compose -f infrastructure/development/docker/docker-compose.yml up --buil
 ```
 
 Inside Compose, FastAPI connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://fast:8000`.
+
+## Kubernetes deployment
+
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_fast` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. FastAPI runs as the internal `ClusterIP` Service `fast` on port `8000`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
 
 ## Configuration
 

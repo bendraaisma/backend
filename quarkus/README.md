@@ -12,6 +12,7 @@ A Quarkus service that exposes the Showcase product catalogue over a read-only R
 - [Running Tests](#running-tests)
 - [Building](#building)
 - [Docker Compose](#docker-compose)
+- [Kubernetes deployment](#kubernetes-deployment)
 - [Configuration](#configuration)
 
 ## Architecture
@@ -129,7 +130,7 @@ cd backend/quarkus
 ./mvnw quarkus:dev
 ```
 
-The service listens on `http://localhost:8081`. On startup, Flyway creates the `quarkus` schema and applies the product table and seed-data migrations. Product image paths are resolved by Angular using its configured Garage image base URL. To load those images in the browser, start the full Compose stack; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8081`. On startup, Flyway creates the `quarkus` schema and applies the product table and seed-data migrations. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
@@ -165,6 +166,10 @@ docker compose -f infrastructure/development/docker/docker-compose.yml up --buil
 
 Inside Compose, Quarkus connects to PostgreSQL using the `postgres` service name. The Angular service reaches the API at `http://quarkus:8080`.
 
+## Kubernetes deployment
+
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_quarkus` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Quarkus runs as the internal `ClusterIP` Service `quarkus` on port `8080`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
+
 ## Configuration
 
 The datasource defaults are suitable for local development. Override them with environment variables:
@@ -174,12 +179,9 @@ The datasource defaults are suitable for local development. Override them with e
 | `QUARKUS_DATASOURCE_JDBC_URL`| `jdbc:postgresql://localhost:5432/showcase` | JDBC connection URL             |
 | `QUARKUS_DATASOURCE_USERNAME`| `showcase`                                  | Database username               |
 | `QUARKUS_DATASOURCE_PASSWORD`| `change-me`                                 | Database password               |
-| `APP_DB_NAME`                | `showcase`                                  | Database name used in the URL   |
-| `APP_DB_USER`                | `showcase`                                  | Fallback database username      |
-| `APP_DB_PASSWORD`            | `change-me`                                 | Fallback database password      |
 | `QUARKUS_HTTP_PORT`          | `8081` in development                      | HTTP port for local development |
 | `QUARKUS_PORT`               | `8081`                                      | Host port published by Compose  |
 
-The explicit `QUARKUS_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Flyway manages the `quarkus` schema; Hibernate validates the migrated schema rather than generating tables.
+Compose uses its `APP_DB_NAME`, `APP_DB_USER`, and `APP_DB_PASSWORD` variables to construct the `QUARKUS_DATASOURCE_*` settings; the standalone Quarkus application does not read those `APP_DB_*` variables directly. Flyway manages the `quarkus` schema; Hibernate validates the migrated schema rather than generating tables.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
