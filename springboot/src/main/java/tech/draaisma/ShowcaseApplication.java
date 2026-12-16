@@ -4,8 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class ShowcastApplication {
+public class ShowcaseApplication {
 	public static void main(String[] args) {
-		SpringApplication.run(ShowcastApplication.class, args);
+		SpringApplication.run(ShowcaseApplication.class, args);
 	}
 }
