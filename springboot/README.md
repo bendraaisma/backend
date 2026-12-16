@@ -8,6 +8,7 @@ A Spring Boot service that exposes the Showcase product catalogue over a read-on
 - [API](#api)
 - [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
+- [Groq API Key](#groq-api-key)
 - [Running Locally](#running-locally)
 - [Running Tests](#running-tests)
 - [Building](#building)
@@ -98,14 +99,15 @@ src/
 │   │       ├── Product.java
 │   │       ├── ProductRepository.java
 │   │       ├── ProductRestController.java
-│   │       └── ProductService.java
+│   │       ├── ProductService.java
+│   │       └── ai/                      # Assistant, provider, status, and search tool
 │   └── resources/
 │       ├── application.properties
 │       └── db/migration/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    ├── java/tech/draaisma/ShowcaseApplicationTests.java
+    ├── java/tech/draaisma/              # Product and assistant tests
     └── resources/
         ├── application-test.properties
         └── db/test-migration/
@@ -200,6 +202,8 @@ The Dockerfile builds the application with Eclipse Temurin 27 JDK and runs the J
 
 On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL credentials come from the infrastructure-managed `showcase-postgres` Secret, and the optional Groq API key comes from `showcase-application-secrets`. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
 
+Set `GROQ_API_KEY` in the infrastructure project's GitLab CI/CD variables, not just the backend project. The infrastructure deployment creates the Secret; changing the variable requires rerunning that deployment and restarting Spring Boot. The [infrastructure instructions](../../infrastructure/README.md#kubernetes-deployment) describe environment scopes and the empty-key behavior.
+
 ## Configuration
 
 The datasource defaults are suitable for local development. Override them with environment variables:
@@ -231,7 +235,9 @@ The explicit `SPRING_DATASOURCE_*` variables take precedence over their `APP_DB_
 Without a key, the status endpoint reports the assistant as unavailable and chat requests do not
 call the provider. In local development, provide `GROQ_API_KEY` in the environment before starting
 the Spring Boot service or Compose stack. The integration uses Spring AI's `ChatClient` and its
-bounded tool-calling advisor with Groq's OpenAI-compatible API.
+bounded tool-calling advisor with Groq's OpenAI-compatible API. Both `app.ai.api-key` (the
+availability check) and `spring.ai.openai.api-key` (the provider client) read this same environment
+variable; the key only needs to be configured once.
 
 If the assistant is unavailable, check the Spring Boot logs for an invalid availability probe
 or a provider HTTP status. For Compose, run
