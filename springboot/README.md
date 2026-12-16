@@ -37,6 +37,14 @@ Flyway applies the database migrations at startup. The catalogue contains 20 see
 | Method | Path            | Description                                      |
 | ------ | --------------- | ------------------------------------------------ |
 | `GET`  | `/api/products` | Returns all products ordered by ascending ID.    |
+| `POST` | `/api/ai/chat` | Classifies a product question and returns a response with matching catalog products. |
+| `GET`  | `/api/ai/status` | Returns the current AI provider availability state. |
+
+The AI endpoints use Groq's OpenAI-compatible chat completions API. The assistant classifies each
+latest user message before processing it, searches products through the Spring Data repository, and
+returns catalog-backed product cards. Conversations are kept by the client and are not persisted.
+The Angular same-origin paths are `/api/springboot/ai/chat` and `/api/springboot/ai/status`; the
+Spring Boot proxy rewrites these to the controller paths shown above.
 
 Example:
 
@@ -75,7 +83,7 @@ Each product response contains:
 | `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count`   |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints.
+The product API is read-only; it does not expose product mutation or cart endpoints.
 The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
@@ -84,7 +92,7 @@ The API returns an image path; the Angular app resolves it against its configure
 src/
 ├── main/
 │   ├── java/tech/draaisma/
-│   │   ├── ShowcastApplication.java
+│   │   ├── ShowcaseApplication.java
 │   │   └── products/
 │   │       ├── Category.java
 │   │       ├── Product.java
@@ -97,7 +105,7 @@ src/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    ├── java/tech/draaisma/ShowcastApplicationTests.java
+    ├── java/tech/draaisma/ShowcaseApplicationTests.java
     └── resources/
         ├── application-test.properties
         └── db/test-migration/
@@ -118,6 +126,19 @@ gradlew
 | Schema management  | Flyway                                          |
 | Tests              | JUnit 5, Spring MVC Test, HSQLDB                |
 | Container runtime  | Eclipse Temurin 27 JRE                          |
+
+## Groq API Key
+
+To enable the Product Assistant when running with Gradle or Docker Compose, set
+`GROQ_API_KEY` in your Bash terminal before starting the application:
+
+```bash
+read -rs -p "Groq API key: " GROQ_API_KEY; echo
+export GROQ_API_KEY
+```
+
+Enter the key at the prompt. It will not be displayed or saved in shell history. Run one of
+the commands below in the same terminal. Do not commit the key to the repository.
 
 ## Running Locally
 
@@ -176,7 +197,7 @@ The Dockerfile builds the application with Eclipse Temurin 27 JDK and runs the J
 
 ## Kubernetes deployment
 
-On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL credentials come from the infrastructure-managed `showcase-postgres` Secret, and the optional Groq API key comes from `showcase-application-secrets`. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
 
 ## Configuration
 
@@ -192,5 +213,30 @@ The datasource defaults are suitable for local development. Override them with e
 | `APP_DB_PASSWORD`            | `change-me`                                  | Fallback database password     |
 
 The explicit `SPRING_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Hibernate validates the schema created by Flyway rather than generating tables.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AI_ENABLED` | `true` | Enables the assistant API; set to `false` to disable it. |
+| `GROQ_API_KEY` | *(empty)* | Server-side Groq API key. Never configure this in Angular. |
+| `AI_BASE_URL` | `https://api.groq.com/openai/v1` | OpenAI-compatible provider API base URL. |
+| `AI_MODEL` | `openai/gpt-oss-120b` | Chat completion model. |
+| `AI_REPLAY_REASONING_CONTENT` | `false` | Replay model reasoning in tool-call history. Groq requires this to remain `false`; other providers may require `true`. |
+| `AI_RESPONSE_TIMEOUT` | `30s` | Spring AI provider request timeout. |
+| `AI_MAXIMUM_CONVERSATION_CONTEXT` | `20` | Maximum messages sent to the model. |
+| `AI_STATUS_REFRESH_INTERVAL` | `5m` | Minimum interval between availability probes while offline and checks while online. |
+| `AI_RATE_LIMIT_COOLDOWN` | `1m` | Fallback cooldown when the provider omits retry headers. |
+| `AI_MAXIMUM_TOOL_ITERATIONS` | `3` | Maximum product-tool calls in a chat request. |
+
+Without a key, the status endpoint reports the assistant as unavailable and chat requests do not
+call the provider. In local development, provide `GROQ_API_KEY` in the environment before starting
+the Spring Boot service or Compose stack. The integration uses Spring AI's `ChatClient` and its
+bounded tool-calling advisor with Groq's OpenAI-compatible API.
+
+If the assistant is unavailable, check the Spring Boot logs for an invalid availability probe
+or a provider HTTP status. For Compose, run
+`docker compose -f infrastructure/development/docker/docker-compose.yml logs springboot` from
+the repository root. Provider response bodies and API keys are not included in these diagnostic logs.
+Business logs show catalog retrieval, AI classification, search results, and availability changes
+without including conversation text or search criteria values.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

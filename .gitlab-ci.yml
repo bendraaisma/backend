@@ -397,6 +397,14 @@ production_registry_secret:
   extends: .staging_kubectl
   script:
     - |
+      AI_PROVIDER_ENV=""
+      if [ "$APP_NAME" = "springboot" ]; then
+        AI_PROVIDER_ENV='            - name: GROQ_API_KEY
+                    valueFrom:
+                      secretKeyRef:
+                        name: showcase-application-secrets
+                        key: GROQ_API_KEY'
+      fi
       cat <<EOF | kubectl apply -f -
       apiVersion: apps/v1
       kind: Deployment
@@ -439,6 +447,7 @@ production_registry_secret:
                       secretKeyRef:
                         name: showcase-postgres
                         key: APP_DB_PASSWORD
+      ${AI_PROVIDER_ENV}
                   - name: SPRING_DATASOURCE_URL
                     value: "jdbc:postgresql://postgres:5432/\$(APP_DB_NAME)"
                   - name: SPRING_DATASOURCE_USERNAME
