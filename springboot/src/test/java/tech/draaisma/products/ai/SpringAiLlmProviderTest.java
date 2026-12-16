@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -119,7 +119,7 @@ class SpringAiLlmProviderTest {
   @Test
   void logsHttpStatusWithoutProviderResponseDetails() {
     OpenAIServiceException failure = serviceException(401, Optional.empty(), "sensitive-provider-details", null);
-    Logger logger = (Logger) LoggerFactory.getLogger(Utils.class);
+    Logger logger = (Logger) LoggerFactory.getLogger(AiProviderUtils.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
     appender.start();
     logger.addAppender(appender);
@@ -139,13 +139,13 @@ class SpringAiLlmProviderTest {
 
   @Test
   void logsProviderExceptionTypeWithoutExceptionDetails() {
-    Logger logger = (Logger) LoggerFactory.getLogger(Utils.class);
+    Logger logger = (Logger) LoggerFactory.getLogger(AiProviderUtils.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
     appender.start();
     logger.addAppender(appender);
     try {
       assertThrows(LlmProviderException.class,
-          () -> Utils.invoke(() -> { throw new OpenAIException("sensitive-provider-details"); }));
+          () -> AiProviderUtils.invoke(() -> { throw new OpenAIException("sensitive-provider-details"); }));
 
       assertEquals(1, appender.list.size());
       ILoggingEvent event = appender.list.getFirst();

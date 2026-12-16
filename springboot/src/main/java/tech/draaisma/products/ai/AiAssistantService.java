@@ -1,23 +1,17 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
-import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.function.FunctionToolCallback;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
-
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +21,6 @@ public class AiAssistantService {
   private final LlmProvider llmProvider;
   private final AiAvailabilityService availabilityService;
   private final ProductSearchTool productSearchTool;
-  private final ObjectMapper objectMapper;
 
   public AiChatResponse chat(AiChatRequest request) {
     List<AiChatMessage> history = ConversationValidator.validateAndLimit(
@@ -39,6 +32,7 @@ public class AiAssistantService {
     }
 
     AiTopicClassification classification;
+    log.info("Classifying AI chat request.");
     try {
       classification = callProvider(() -> llmProvider.classify(history));
     } catch (JacksonException exception) {
@@ -63,8 +57,9 @@ public class AiAssistantService {
     }
     log.info("AI chat classified as product discovery.");
 
-    LinkedHashMap<Long, AiChatResponse.Product> products = new LinkedHashMap<>();
+    var products = new LinkedHashMap<Long, AiChatResponse.Product>();
     ToolCallback searchProducts = searchProductsCallback(products);
+    log.info("Requesting an AI product response.");
     try {
       String content = callProvider(() -> llmProvider.chat(history, searchProducts));
       if (content == null || content.isBlank()) {
@@ -83,33 +78,25 @@ public class AiAssistantService {
 
   private ToolCallback searchProductsCallback(
       LinkedHashMap<Long, AiChatResponse.Product> products) {
-    return FunctionToolCallback.<ProductSearchArguments, Object>builder(
+    return FunctionToolCallback.<ProductSearchCriteria, List<AiChatResponse.Product>>builder(
         ConstantsUtil.SEARCH_PRODUCTS_NAME,
-        (arguments, context) -> searchProducts(arguments, products))
+        (arguments, context) -> {
+          if (arguments == null) {
+            throw new ProductSearchTool.InvalidToolArgumentsException();
+          }
+          return searchProducts(arguments.normalized(), products);
+        })
         .description(ConstantsUtil.SEARCH_PRODUCTS_DESCRIPTION)
-        .inputType(ProductSearchArguments.class)
+        .inputType(ProductSearchCriteria.class)
         .inputSchema(ConstantsUtil.SEARCH_PRODUCTS_SCHEMA)
         .build();
   }
 
-  private Object searchProducts(
-      ProductSearchArguments arguments,
+  private List<AiChatResponse.Product> searchProducts(ProductSearchCriteria arguments,
       LinkedHashMap<Long, AiChatResponse.Product> products) {
-    try {
-      JsonNode parsedArguments = objectMapper.valueToTree(arguments);
-      List<AiChatResponse.Product> results = productSearchTool.search(parsedArguments);
-      results.forEach(product -> products.putIfAbsent(product.id(), product));
-      return results;
-    } catch (ProductSearchTool.InvalidToolArgumentsException | JacksonException exception) {
-      log.warn("AI product search received invalid criteria.");
-      return Map.of("error", "Invalid product search criteria");
-    } catch (DataAccessException exception) {
-      Throwable cause = exception.getMostSpecificCause();
-      String sqlState = cause instanceof SQLException sqlException ? sqlException.getSQLState() : null;
-      log.warn("Product search tool could not access the catalog ({}, SQL state {}).",
-          exception.getClass().getSimpleName(), sqlState);
-      return Map.of("error", "The product catalog could not be searched");
-    }
+    List<AiChatResponse.Product> results = productSearchTool.search(arguments);
+    results.forEach(product -> products.putIfAbsent(product.id(), product));
+    return results;
   }
 
   private <T> T callProvider(Supplier<T> request) {
@@ -128,12 +115,4 @@ public class AiAssistantService {
     return new AiChatResponse(new AiChatResponse.Message(ConstantsUtil.ASSISTANT_ROLE, content), products);
   }
 
-  public record ProductSearchArguments(
-      String query,
-      String category,
-      java.math.BigDecimal minPrice,
-      java.math.BigDecimal maxPrice,
-      String sortBy,
-      Integer limit) {
-  }
 }

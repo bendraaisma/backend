@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,11 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -24,12 +30,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import tech.draaisma.products.ProductRepository;
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class AiAssistantServiceTest {
@@ -49,8 +58,7 @@ class AiAssistantServiceTest {
         properties,
         llmProvider,
         availabilityService,
-        productSearchTool,
-        new ObjectMapper());
+        productSearchTool);
     lenient().when(availabilityService.getStatus()).thenReturn(
         new AiAvailabilityService.AvailabilityResponse(true, AiAvailabilityService.Status.ONLINE, null));
   }
@@ -68,6 +76,28 @@ class AiAssistantServiceTest {
     assertEquals(List.of(), response.products());
     verify(productSearchTool, never()).search(any());
     verify(llmProvider, never()).chat(anyList(), any());
+  }
+
+  @Test
+  void aiEndpointsAreOnlyAvailableUnderApiAi() throws Exception {
+    when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("OUT_OF_SCOPE"));
+    var mockMvc = MockMvcBuilders.standaloneSetup(new AiAssistantController(service, availabilityService)).build();
+
+    mockMvc.perform(get("/api/ai/status"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("ONLINE"));
+    mockMvc.perform(post("/api/ai/chat")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"messages\":[{\"role\":\"user\",\"content\":\"Tell me a joke\"}]}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.message.role").value("assistant"))
+        .andExpect(jsonPath("$.products").isEmpty());
+    mockMvc.perform(get("/api/springboot/ai/status"))
+        .andExpect(status().isNotFound());
+    mockMvc.perform(post("/api/springboot/ai/chat")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"messages\":[{\"role\":\"user\",\"content\":\"Tell me a joke\"}]}"))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -112,7 +142,7 @@ class AiAssistantServiceTest {
     when(productSearchTool.search(any())).thenReturn(List.of(product));
     when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
       ToolCallback callback = invocation.getArgument(1);
-      callback.call("{\"maxPrice\":500,\"limit\":3}");
+      callback.call("{\"query\":\"  laptop%_  \",\"category\":\" electronics \",\"maxPrice\":500}");
       return "I found a suitable product.";
     });
 
@@ -120,7 +150,44 @@ class AiAssistantServiceTest {
 
     assertEquals("I found a suitable product.", response.message().content());
     assertEquals(List.of(product), response.products());
-    verify(productSearchTool).search(any());
+    verify(productSearchTool).search(eq(
+        new ProductSearchCriteria("laptop%_", "electronics", null, new BigDecimal("500"), null, 5)));
+  }
+
+  @Test
+  void invalidProductCriteriaFailsWithoutQueryingCatalog() throws Exception {
+    ProductRepository repository = mock(ProductRepository.class);
+    service = new AiAssistantService(
+        new AiProperties(), llmProvider, availabilityService, new ProductSearchTool(repository));
+    when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("PRODUCT"));
+    when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
+      ToolCallback callback = invocation.getArgument(1);
+      return callback.call("{\"minPrice\":100,\"maxPrice\":20}");
+    });
+
+    Logger logger = (Logger) LoggerFactory.getLogger(AiAssistantController.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      MockMvcBuilders.standaloneSetup(new AiAssistantController(service, availabilityService))
+          .build()
+          .perform(post("/api/ai/chat")
+              .contentType(MediaType.APPLICATION_JSON)
+              .content("{\"messages\":[{\"role\":\"user\",\"content\":\"Find a product\"}]}"))
+          .andExpect(status().isInternalServerError())
+          .andExpect(jsonPath("$.message").value("The product search failed. Please try again."));
+
+      assertTrue(appender.list.stream().anyMatch(event -> event.getLevel() == Level.WARN
+          && event.getFormattedMessage().contains("invalid criteria")));
+      assertFalse(appender.list.stream().anyMatch(event -> event.getFormattedMessage().contains("100")
+          || event.getFormattedMessage().contains("20") || event.getThrowableProxy() != null));
+      verify(availabilityService, never()).recordFailure(any());
+      verifyNoInteractions(repository);
+    } finally {
+      logger.detachAppender(appender);
+      appender.stop();
+    }
   }
 
   @Test
@@ -144,7 +211,9 @@ class AiAssistantServiceTest {
       service.chat(request("private customer question"));
 
       List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+      assertTrue(messages.stream().anyMatch(message -> message.contains("Classifying AI chat request")));
       assertTrue(messages.stream().anyMatch(message -> message.contains("product discovery")));
+      assertTrue(messages.stream().anyMatch(message -> message.contains("Requesting an AI product response")));
       assertTrue(messages.stream().anyMatch(message -> message.contains("completed with 0 catalog products")));
       assertFalse(messages.stream().anyMatch(message -> message.contains("private")));
     } finally {
@@ -154,24 +223,30 @@ class AiAssistantServiceTest {
   }
 
   @Test
-  void logsDatabaseFailureWithoutSqlOrSearchValues() {
+  void databaseFailureReturnsHttpErrorAndLogsWithoutSqlOrSearchValues() throws Exception {
     when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("PRODUCT"));
     when(productSearchTool.search(any())).thenThrow(new DataAccessResourceFailureException(
         "private query", new SQLException("private search criteria", "42883")));
     when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
       ToolCallback callback = invocation.getArgument(1);
-      callback.call("{\"query\":\"private search criteria\"}");
-      return "Please try again.";
+      return callback.call("{\"query\":\"private search criteria\"}");
     });
-    Logger logger = (Logger) LoggerFactory.getLogger(AiAssistantService.class);
+    Logger logger = (Logger) LoggerFactory.getLogger(AiAssistantController.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
     appender.start();
     logger.addAppender(appender);
     try {
-      service.chat(request("Find a product"));
+      MockMvcBuilders.standaloneSetup(new AiAssistantController(service, availabilityService))
+          .build()
+          .perform(post("/api/ai/chat")
+              .contentType(MediaType.APPLICATION_JSON)
+              .content("{\"messages\":[{\"role\":\"user\",\"content\":\"Find a product\"}]}"))
+          .andExpect(status().isInternalServerError())
+          .andExpect(jsonPath("$.message").value("The product search failed. Please try again."));
 
       List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
-      assertTrue(messages.stream().anyMatch(message -> message.contains("SQL state 42883")));
+      assertTrue(appender.list.stream().anyMatch(event -> event.getLevel() == Level.ERROR
+          && event.getFormattedMessage().contains("SQL state 42883")));
       assertFalse(messages.stream().anyMatch(message -> message.contains("private")));
       assertTrue(appender.list.stream().allMatch(event -> event.getThrowableProxy() == null));
     } finally {

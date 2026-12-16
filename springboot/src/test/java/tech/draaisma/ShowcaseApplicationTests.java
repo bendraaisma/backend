@@ -18,8 +18,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import tech.draaisma.ai.AiChatResponse;
-import tech.draaisma.ai.ProductSearchTool;
+import tech.draaisma.products.ai.AiChatResponse;
+import tech.draaisma.products.ai.ProductSearchCriteria;
+import tech.draaisma.products.ai.ProductSearchTool;
 import tools.jackson.databind.ObjectMapper;
 
 @ActiveProfiles("test")
@@ -65,7 +66,8 @@ class ShowcaseApplicationTests {
 	@Test
 	void productSearchAppliesPriceCriteriaInTheDatabase() throws Exception {
 		List<AiChatResponse.Product> products = productSearchTool.search(
-				objectMapper.readTree("{\"query\":\"HSQL\",\"maxPrice\":20,\"sortBy\":\"price_asc\"}"));
+				objectMapper.readValue("{\"query\":\"HSQL\",\"maxPrice\":20,\"sortBy\":\"price_asc\"}",
+						ProductSearchCriteria.class).normalized());
 
 		assertEquals(
 				List.of("HSQL test product"),
@@ -77,13 +79,16 @@ class ShowcaseApplicationTests {
 		assertEquals(List.of(1L, 2L), searchIds("{}"));
 		assertEquals(List.of(1L), searchIds("{\"maxPrice\":20}"));
 		assertEquals(List.of(2L), searchIds("{\"minPrice\":20}"));
+		assertEquals(List.of(1L), searchIds("{\"query\":\"hsql test product\"}"));
 		assertEquals(List.of(1L), searchIds("{\"query\":\"seeded\",\"category\":\"TEST CATEGORY\"}"));
 		assertEquals(List.of(2L), searchIds("{\"category\":\"another test category\",\"sortBy\":\"price_desc\"}"));
 		assertEquals(List.of(), searchIds("{\"query\":\"%\"}"));
+		assertEquals(List.of(), searchIds("{\"query\":\"_\"}"));
+		assertEquals(List.of(), searchIds("{\"category\":\"missing\"}"));
 	}
 
 	private List<Long> searchIds(String arguments) {
-		return productSearchTool.search(objectMapper.readTree(arguments)).stream()
+		return productSearchTool.search(objectMapper.readValue(arguments, ProductSearchCriteria.class).normalized()).stream()
 				.map(AiChatResponse.Product::id)
 				.toList();
 	}

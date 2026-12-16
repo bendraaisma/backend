@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 public record AiTopicClassification(String category) {
 }

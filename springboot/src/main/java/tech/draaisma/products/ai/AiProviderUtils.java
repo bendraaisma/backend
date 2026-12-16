@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -8,7 +8,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -24,11 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 
 @UtilityClass
 @Slf4j
-class Utils {
+class AiProviderUtils {
   private final Pattern GROQ_RESET = Pattern.compile(ConstantsUtil.GROQ_RESET_PATTERN);
 
   List<Message> toMessages(List<AiChatMessage> history) {
-    return history.stream().map(Utils::toMessage).toList();
+    return history.stream().map(AiProviderUtils::toMessage).toList();
   }
 
   private Message toMessage(AiChatMessage message) {
@@ -54,7 +53,7 @@ class Utils {
       return new LlmProviderException(LlmProviderException.Failure.UNAVAILABLE, null);
     }
 
-    String body = exception.code().orElse("") + " "
+    var body = exception.code().orElse("") + " "
         + exception.type().orElse("") + " " + exception.getMessage();
     body = body.toLowerCase(Locale.ROOT);
     if (isQuotaExceeded(body)) {
@@ -87,21 +86,21 @@ class Utils {
   }
 
   private Duration parseResetOrDate(String value) {
-    Matcher matcher = GROQ_RESET.matcher(value);
+    var matcher = GROQ_RESET.matcher(value);
     if (matcher.matches() && (matcher.group(1) != null || matcher.group(2) != null)) {
       try {
         long minutes = matcher.group(1) == null ? 0 : Long.parseLong(matcher.group(1));
         double seconds = matcher.group(2) == null ? 0 : Double.parseDouble(matcher.group(2));
         long milliseconds = minutes * 60_000L + (long) (seconds * 1000);
         return bounded(Duration.ofMillis(Math.max(1000, milliseconds)));
-      } catch (NumberFormatException | ArithmeticException ignored) {
+      } catch (NumberFormatException | ArithmeticException _) {
         return null;
       }
     }
     try {
-      Instant retryAt = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+      var retryAt = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
       return bounded(Duration.between(Instant.now(), retryAt));
-    } catch (DateTimeParseException | ArithmeticException ignored) {
+    } catch (DateTimeParseException | ArithmeticException _) {
       return null;
     }
   }

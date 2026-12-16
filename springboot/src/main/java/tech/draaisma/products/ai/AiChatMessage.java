@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

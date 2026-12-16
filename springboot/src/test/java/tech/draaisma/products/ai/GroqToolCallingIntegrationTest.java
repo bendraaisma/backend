@@ -1,7 +1,8 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -11,8 +12,10 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,6 +74,25 @@ class GroqToolCallingIntegrationTest {
 
   @Autowired
   private SpringAiLlmProvider provider;
+
+  @BeforeEach
+  void clearRequests() {
+    REQUESTS.clear();
+  }
+
+  @Test
+  void toolFailureStopsTheChatInsteadOfReturningAnErrorToTheModel() {
+    ToolCallback tool = FunctionToolCallback.<SearchArguments, String>builder(
+        "searchProducts", arguments -> {
+          throw new IllegalStateException("Tool failed");
+        })
+        .inputType(SearchArguments.class)
+        .build();
+
+    assertThrows(ToolExecutionException.class,
+        () -> provider.chat(List.of(new AiChatMessage("user", "Find a product")), tool));
+    assertEquals(1, REQUESTS.size());
+  }
 
   @Test
   void toolResultIsSentBackWithoutReplayingReasoning() {

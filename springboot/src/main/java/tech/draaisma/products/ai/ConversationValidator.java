@@ -1,4 +1,4 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import java.util.List;
 
@@ -12,13 +12,7 @@ class ConversationValidator {
     }
     int totalCharacters = 0;
     for (AiChatMessage message : request.messages()) {
-      if (message == null
-          || message.role() == null
-          || (!message.role().equals(ConstantsUtil.USER_ROLE)
-              && !message.role().equals(ConstantsUtil.ASSISTANT_ROLE))
-          || message.content() == null
-          || message.content().isBlank()
-          || message.content().length() > 2000) {
+      if (isInvalidMessage(message)) {
         throw new IllegalArgumentException("Invalid conversation message.");
       }
       totalCharacters += message.content().length();
@@ -29,5 +23,15 @@ class ConversationValidator {
     int contextLimit = Math.max(1, maximumContext);
     int start = Math.max(0, request.messages().size() - contextLimit);
     return request.messages().subList(start, request.messages().size());
+  }
+
+  private boolean isInvalidMessage(AiChatMessage message) {
+    return message == null
+        || message.role() == null
+        || (!message.role().equals(ConstantsUtil.USER_ROLE)
+            && !message.role().equals(ConstantsUtil.ASSISTANT_ROLE))
+        || message.content() == null
+        || message.content().isBlank()
+        || message.content().length() > 2000;
   }
 }

@@ -1,9 +1,11 @@
-package tech.draaisma.ai;
+package tech.draaisma.products.ai;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Component;
@@ -17,18 +19,18 @@ public class SpringAiLlmProvider implements LlmProvider {
 
   @Override
   public AiTopicClassification classify(List<AiChatMessage> history) {
-    return Utils.invoke(() -> chatClient.prompt()
+    return AiProviderUtils.invoke(() -> chatClient.prompt()
         .system(ConstantsUtil.CLASSIFICATION_PROMPT)
-        .messages(Utils.toMessages(history))
+        .messages(AiProviderUtils.toMessages(history))
         .call()
         .entity(AiTopicClassification.class));
   }
 
   @Override
   public String chat(List<AiChatMessage> history, ToolCallback productSearchTool) {
-    return Utils.invoke(() -> chatClient.prompt()
+    return AiProviderUtils.invoke(() -> chatClient.prompt()
         .system(ConstantsUtil.PRODUCT_ASSISTANT_PROMPT)
-        .messages(Utils.toMessages(history))
+        .messages(AiProviderUtils.toMessages(history))
         .tools(productSearchTool)
         .call()
         .content());
@@ -36,12 +38,13 @@ public class SpringAiLlmProvider implements LlmProvider {
 
   @Override
   public boolean probe() {
-    ChatResponse response = Utils.invoke(() -> chatClient.prompt()
+    return Optional.ofNullable(AiProviderUtils.invoke(() -> chatClient.prompt()
         .options(OpenAiChatOptions.builder().maxTokens(1))
         .user(ConstantsUtil.PROBE_PROMPT)
         .call()
-        .chatResponse());
-    return response != null && response.getResult() != null
-        && response.getResult().getOutput() != null;
+        .chatResponse()))
+        .map(ChatResponse::getResult)
+        .map(Generation::getOutput)
+        .isPresent();
   }
 }

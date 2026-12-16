@@ -43,8 +43,8 @@ Flyway applies the database migrations at startup. The catalogue contains 20 see
 The AI endpoints use Groq's OpenAI-compatible chat completions API. The assistant classifies each
 latest user message before processing it, searches products through the Spring Data repository, and
 returns catalog-backed product cards. Conversations are kept by the client and are not persisted.
-The Angular same-origin paths are `/api/springboot/ai/chat` and `/api/springboot/ai/status`; the
-Spring Boot proxy rewrites these to the controller paths shown above.
+Angular and Ionic use `/api/springboot/ai/chat` and `/api/springboot/ai/status` through the
+development proxies or Nginx, which rewrite them to the Spring Boot controller paths above.
 
 Example:
 
@@ -166,6 +166,7 @@ The service listens on `http://localhost:8080`. On startup, Flyway creates the `
 ```
 
 Tests use the `test` profile with an in-memory HSQLDB database and test-specific Flyway migrations, so a running PostgreSQL instance is not required. The integration test checks the `GET /api/products` response, including its JSON shape and seeded test data.
+Concurrent chat and status tests use a local mock AI provider, so they do not need a Groq API key.
 
 ## Building
 
@@ -238,5 +239,10 @@ or a provider HTTP status. For Compose, run
 the repository root. Provider response bodies and API keys are not included in these diagnostic logs.
 Business logs show catalog retrieval, AI classification, search results, and availability changes
 without including conversation text or search criteria values.
+Normal progress is logged at INFO; rejected criteria and provider interruptions at WARN; unexpected
+catalog or probe failures at ERROR. Repeated cached status checks are not logged.
+If a product-search tool call fails, the chat request returns an HTTP 500 error instead of sending
+the tool error back to the model. The assistant displays an error, and the backend logs the failure
+without search values or SQL.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
