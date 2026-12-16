@@ -14,6 +14,12 @@ This repository contains seven implementations of the Showcase read-only product
 
 Each service README includes its setup, configuration, build, and test instructions.
 
+## CI registry
+
+Kaniko pushes images and cache layers to `gitlab-registry.gitlab.svc.cluster.local:5000` by default. Override `PUSH_REGISTRY` with another HTTP registry address if needed. The runner must resolve and reach this Service, and it must use the same registry and storage as `CI_REGISTRY` because scans and deployments still pull via the public address.
+
+The internal connection uses unencrypted HTTP, exposing registry traffic and authentication tokens to the cluster network; use a trusted network or configure TLS and remove `--insecure-registry`. The runner must also reach the registry's authentication endpoint. Verify that upload and storage redirects do not send large uploads through the public proxy; GitLab's registry chart supports `registry.relativeurls` for relative upload URLs.
+
 ## Kubernetes deployment
 
 The GitLab pipeline includes Auto DevOps. App-specific build, test, and container-scanning jobs run when files in that app's directory change. A change to `.gitlab-ci.yml` runs those jobs for all seven apps so pipeline changes are validated across each app; unrelated changes do not trigger app builds. Auto DevOps code-quality and source/dependency security jobs remain enabled. The template's generic single-app build, test, container scan, and deployment jobs are replaced by app-specific jobs.
