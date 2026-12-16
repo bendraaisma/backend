@@ -4,6 +4,7 @@ include:
 variables:
   KUBE_CONTEXT: "bernard/infrastructure:showcase"
   KUBE_NAMESPACE: "staging-showcase"
+  PUSH_REGISTRY: "gitlab-registry.gitlab.svc.cluster.local:5000"
   BUILD_DISABLED: "true"
   DAST_DISABLED: "true"
   BROWSER_PERFORMANCE_DISABLED: "true"
@@ -39,13 +40,30 @@ validate_ci:
     name: ghcr.io/osscontainertools/kaniko:debug
     entrypoint: [""]
   script:
-    - mkdir -p /kaniko/.docker
-    - echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - |
+      case "$CI_REGISTRY_IMAGE" in
+        "$CI_REGISTRY"/*) IMAGE_PATH="${CI_REGISTRY_IMAGE#"$CI_REGISTRY"/}" ;;
+        *) echo "CI_REGISTRY_IMAGE must start with CI_REGISTRY/." >&2; exit 1 ;;
+      esac
+      if [ -z "$IMAGE_PATH" ]; then
+        echo "CI_REGISTRY_IMAGE must contain a repository path." >&2
+        exit 1
+      fi
+      PUSH_IMAGE="${PUSH_REGISTRY}/${IMAGE_PATH}/${APP_NAME}"
+      AUTH="$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')"
+      mkdir -p /kaniko/.docker
+      if [ "$PUSH_REGISTRY" = "$CI_REGISTRY" ]; then
+        printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$AUTH" > /kaniko/.docker/config.json
+      else
+        printf '{"auths":{"%s":{"auth":"%s"},"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$AUTH" "$PUSH_REGISTRY" "$AUTH" > /kaniko/.docker/config.json
+      fi
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/${APP_DIRECTORY}"
       --dockerfile "${CI_PROJECT_DIR}/${APP_DIRECTORY}/Dockerfile"
-      --destination "${CI_REGISTRY_IMAGE}/${APP_NAME}:${CI_COMMIT_SHA}"
+      --destination "${PUSH_IMAGE}:${CI_COMMIT_SHA}"
       --cache=true
+      --cache-repo "${PUSH_IMAGE}/cache"
+      --insecure-registry "${PUSH_REGISTRY}"
 
 build_springboot:
   extends: .build_backend_app
