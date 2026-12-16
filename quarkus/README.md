@@ -85,7 +85,7 @@ src/
 │   ├── java/tech/draaisma/products/
 │   │   ├── Category.java
 │   │   ├── Product.java
-│   │   ├── ProductController.java
+│   │   ├── ProductResource.java
 │   │   ├── ProductRepository.java
 │   │   └── ProductService.java
 │   └── resources/
@@ -94,7 +94,7 @@ src/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    └── java/tech/draaisma/products/ProductControllerTest.java
+    └── java/tech/draaisma/products/ProductResourceTest.java
 Dockerfile
 pom.xml
 mvnw

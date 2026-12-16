@@ -8,6 +8,7 @@ A Spring Boot service that exposes the Showcase product catalogue over a read-on
 - [API](#api)
 - [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
+- [Groq API Key](#groq-api-key)
 - [Running Locally](#running-locally)
 - [Running Tests](#running-tests)
 - [Building](#building)
@@ -37,6 +38,14 @@ Flyway applies the database migrations at startup. The catalogue contains 20 see
 | Method | Path            | Description                                      |
 | ------ | --------------- | ------------------------------------------------ |
 | `GET`  | `/api/products` | Returns all products ordered by ascending ID.    |
+| `POST` | `/api/ai/chat` | Classifies a product question and returns a response with matching catalog products. |
+| `GET`  | `/api/ai/status` | Returns the current AI provider availability state. |
+
+The AI endpoints use Groq's OpenAI-compatible chat completions API. The assistant classifies each
+latest user message before processing it, searches products through the Spring Data repository, and
+returns catalog-backed product cards. Conversations are kept by the client and are not persisted.
+Angular and Ionic use `/api/springboot/ai/chat` and `/api/springboot/ai/status` through the
+development proxies or Nginx, which rewrite them to the Spring Boot controller paths above.
 
 Example:
 
@@ -75,7 +84,7 @@ Each product response contains:
 | `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count`   |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints.
+The product API is read-only; it does not expose product mutation or cart endpoints.
 The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
@@ -84,20 +93,21 @@ The API returns an image path; the Angular app resolves it against its configure
 src/
 ├── main/
 │   ├── java/tech/draaisma/
-│   │   ├── ShowcastApplication.java
+│   │   ├── ShowcaseApplication.java
 │   │   └── products/
 │   │       ├── Category.java
 │   │       ├── Product.java
 │   │       ├── ProductRepository.java
 │   │       ├── ProductRestController.java
-│   │       └── ProductService.java
+│   │       ├── ProductService.java
+│   │       └── ai/                      # Assistant, provider, status, and search tool
 │   └── resources/
 │       ├── application.properties
 │       └── db/migration/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    ├── java/tech/draaisma/ShowcastApplicationTests.java
+    ├── java/tech/draaisma/              # Product and assistant tests
     └── resources/
         ├── application-test.properties
         └── db/test-migration/
@@ -118,6 +128,19 @@ gradlew
 | Schema management  | Flyway                                          |
 | Tests              | JUnit 5, Spring MVC Test, HSQLDB                |
 | Container runtime  | Eclipse Temurin 27 JRE                          |
+
+## Groq API Key
+
+To enable the Product Assistant when running with Gradle or Docker Compose, set
+`GROQ_API_KEY` in your Bash terminal before starting the application:
+
+```bash
+read -rs -p "Groq API key: " GROQ_API_KEY; echo
+export GROQ_API_KEY
+```
+
+Enter the key at the prompt. It will not be displayed or saved in shell history. Run one of
+the commands below in the same terminal. Do not commit the key to the repository.
 
 ## Running Locally
 
@@ -145,6 +168,7 @@ The service listens on `http://localhost:8080`. On startup, Flyway creates the `
 ```
 
 Tests use the `test` profile with an in-memory HSQLDB database and test-specific Flyway migrations, so a running PostgreSQL instance is not required. The integration test checks the `GET /api/products` response, including its JSON shape and seeded test data.
+Concurrent chat and status tests use a local mock AI provider, so they do not need a Groq API key.
 
 ## Building
 
@@ -176,7 +200,9 @@ The Dockerfile builds the application with Eclipse Temurin 27 JDK and runs the J
 
 ## Kubernetes deployment
 
-On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL is available as `postgres:5432`, and its credentials come from the infrastructure-managed `showcase-postgres` Secret. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
+On the default branch, the backend pipeline deploys changed apps to `staging-showcase`. After this app passes staging, `production_springboot` is a manual promotion of the same image to `showcase`; it also waits for the manual `production_registry_secret` job. Spring Boot runs as the internal `ClusterIP` Service `springboot` on port `8080`, with no Ingress. PostgreSQL credentials come from the infrastructure-managed `showcase-postgres` Secret, and the optional Groq API key comes from `showcase-application-secrets`. The API does not require Garage; Angular uses Garage to serve product images. See the [Backend README](../README.md) and [Infrastructure README](../../infrastructure/README.md) for shared deployment prerequisites.
+
+Set `GROQ_API_KEY` in the infrastructure project's GitLab CI/CD variables, not just the backend project. The infrastructure deployment creates the Secret; changing the variable requires rerunning that deployment and restarting Spring Boot. The [infrastructure instructions](../../infrastructure/README.md#kubernetes-deployment) describe environment scopes and the empty-key behavior.
 
 ## Configuration
 
@@ -192,5 +218,37 @@ The datasource defaults are suitable for local development. Override them with e
 | `APP_DB_PASSWORD`            | `change-me`                                  | Fallback database password     |
 
 The explicit `SPRING_DATASOURCE_*` variables take precedence over their `APP_DB_*` fallbacks. Hibernate validates the schema created by Flyway rather than generating tables.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AI_ENABLED` | `true` | Enables the assistant API; set to `false` to disable it. |
+| `GROQ_API_KEY` | *(empty)* | Server-side Groq API key. Never configure this in Angular. |
+| `AI_BASE_URL` | `https://api.groq.com/openai/v1` | OpenAI-compatible provider API base URL. |
+| `AI_MODEL` | `openai/gpt-oss-120b` | Chat completion model. |
+| `AI_REPLAY_REASONING_CONTENT` | `false` | Replay model reasoning in tool-call history. Groq requires this to remain `false`; other providers may require `true`. |
+| `AI_RESPONSE_TIMEOUT` | `30s` | Spring AI provider request timeout. |
+| `AI_MAXIMUM_CONVERSATION_CONTEXT` | `20` | Maximum messages sent to the model. |
+| `AI_STATUS_REFRESH_INTERVAL` | `5m` | Minimum interval between availability probes while offline and checks while online. |
+| `AI_RATE_LIMIT_COOLDOWN` | `1m` | Fallback cooldown when the provider omits retry headers. |
+| `AI_MAXIMUM_TOOL_ITERATIONS` | `3` | Maximum product-tool calls in a chat request. |
+
+Without a key, the status endpoint reports the assistant as unavailable and chat requests do not
+call the provider. In local development, provide `GROQ_API_KEY` in the environment before starting
+the Spring Boot service or Compose stack. The integration uses Spring AI's `ChatClient` and its
+bounded tool-calling advisor with Groq's OpenAI-compatible API. Both `app.ai.api-key` (the
+availability check) and `spring.ai.openai.api-key` (the provider client) read this same environment
+variable; the key only needs to be configured once.
+
+If the assistant is unavailable, check the Spring Boot logs for an invalid availability probe
+or a provider HTTP status. For Compose, run
+`docker compose -f infrastructure/development/docker/docker-compose.yml logs springboot` from
+the repository root. Provider response bodies and API keys are not included in these diagnostic logs.
+Business logs show catalog retrieval, AI classification, search results, and availability changes
+without including conversation text or search criteria values.
+Normal progress is logged at INFO; rejected criteria and provider interruptions at WARN; unexpected
+catalog or probe failures at ERROR. Repeated cached status checks are not logged.
+If a product-search tool call fails, the chat request returns an HTTP 500 error instead of sending
+the tool error back to the model. The assistant displays an error, and the backend logs the failure
+without search values or SQL.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.

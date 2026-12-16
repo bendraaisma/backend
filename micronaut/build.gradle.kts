@@ -4,7 +4,7 @@ plugins {
     id("io.micronaut.aot") version "5.0.2"
 }
 
-version = "1.1.0"
+version = "1.2.0"
 group = "tech"
 
 
