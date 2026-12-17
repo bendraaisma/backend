@@ -135,12 +135,34 @@ build_nestjs:
         - .gitlab-ci.yml
         - nestjs/**/*
 
+.jacoco_coverage:
+  script: &jacoco_summary |
+    COUNTERS="$(grep -o '<counter type="LINE" missed="[0-9]*" covered="[0-9]*"/>' "$JACOCO_REPORT" | tail -n 1)"
+    if [ -z "$COUNTERS" ]; then
+      echo "No line coverage in $JACOCO_REPORT" >&2
+      exit 1
+    fi
+    echo "$COUNTERS" | awk -F '"' '{ total = $4 + $6; if (total == 0) { print "No executable lines in JaCoCo report" > "/dev/stderr"; exit 1 } printf "Line coverage: %.2f%%\n", 100 * $6 / total }'
+
 test_springboot:
   stage: test
   image: eclipse-temurin:27-jdk
+  variables:
+    JACOCO_REPORT: build/reports/jacoco/test/jacocoTestReport.xml
   script:
     - cd springboot
-    - ./gradlew --no-daemon test
+    - ./gradlew --no-daemon test jacocoTestReport
+    - *jacoco_summary
+  coverage: '/Line coverage: ([\d.]+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: springboot/build/test-results/test/TEST-*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: springboot/build/reports/jacoco/test/jacocoTestReport.xml
+    paths:
+      - springboot/build/reports/jacoco/test/
   needs:
     - build_springboot
   rules:
@@ -151,6 +173,8 @@ test_springboot:
 test_quarkus:
   stage: test
   image: eclipse-temurin:27-jdk
+  variables:
+    JACOCO_REPORT: target/jacoco-report/jacoco.xml
   before_script:
     - apt-get update
     - apt-get install -y --no-install-recommends unzip
@@ -158,6 +182,17 @@ test_quarkus:
   script:
     - cd quarkus
     - ./mvnw --batch-mode test
+    - *jacoco_summary
+  coverage: '/Line coverage: ([\d.]+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: quarkus/target/surefire-reports/TEST-*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: quarkus/target/jacoco-report/jacoco.xml
+    paths:
+      - quarkus/target/jacoco-report/
   needs:
     - build_quarkus
   rules:
@@ -168,9 +203,22 @@ test_quarkus:
 test_micronaut:
   stage: test
   image: eclipse-temurin:27-jdk
+  variables:
+    JACOCO_REPORT: build/reports/jacoco/test/jacocoTestReport.xml
   script:
     - cd micronaut
-    - ./gradlew --no-daemon test
+    - ./gradlew --no-daemon test jacocoTestReport
+    - *jacoco_summary
+  coverage: '/Line coverage: ([\d.]+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: micronaut/build/test-results/test/TEST-*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: micronaut/build/reports/jacoco/test/jacocoTestReport.xml
+    paths:
+      - micronaut/build/reports/jacoco/test/
   needs:
     - build_micronaut
   rules:
@@ -184,9 +232,21 @@ test_django:
   before_script:
     - pip install --no-cache-dir uv
     - cd jango
-    - uv sync --frozen --no-dev --no-install-project
+    - uv sync --frozen --group dev --no-install-project
   script:
-    - uv run python manage.py test products
+    - uv run --group dev coverage run --source=src,config --omit='*/tests.py,*/test_*.py' manage.py test products --testrunner=xmlrunner.extra.djangotestrunner.XMLTestRunner
+    - uv run --group dev coverage xml
+    - uv run --group dev coverage report
+  coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: jango/TEST-*.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: jango/coverage.xml
+    paths:
+      - jango/coverage.xml
   needs:
     - build_django
   rules:
@@ -202,7 +262,19 @@ test_fast:
     - cd fast
     - uv sync --frozen --group dev --no-install-project
   script:
-    - uv run --group dev python -m unittest discover -s tests -v
+    - uv run --group dev coverage run --source=src -m xmlrunner discover -s tests -o test-results -v
+    - uv run --group dev coverage xml
+    - uv run --group dev coverage report
+  coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: fast/test-results/TEST-*.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: fast/coverage.xml
+    paths:
+      - fast/coverage.xml
   needs:
     - build_fast
   rules:
@@ -215,7 +287,17 @@ test_aspnet:
   image: mcr.microsoft.com/dotnet/sdk:11.0
   script:
     - cd aspnet
-    - dotnet test tests/AspNetBackend.IntegrationTests.csproj
+    - dotnet test tests/AspNetBackend.IntegrationTests.csproj --logger "junit;LogFilePath=${CI_PROJECT_DIR}/aspnet/TestResults/junit.xml" -p:CollectCoverage=true '-p:ExcludeByFile=**/obj/**/*.cs' '-p:CoverletOutputFormat=cobertura%2copencover' "-p:CoverletOutput=${CI_PROJECT_DIR}/aspnet/coverage/"
+  coverage: '/\|\s*Total\s*\|\s*([\d.]+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: aspnet/TestResults/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: aspnet/coverage/coverage.cobertura.xml
+    paths:
+      - aspnet/coverage/
   needs:
     - build_aspnet
   rules:
@@ -230,7 +312,17 @@ test_nestjs:
     - cd nestjs
     - npm ci
   script:
-    - npm run test:e2e
+    - npm run test:e2e -- --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+  coverage: '/Lines\s*:\s*([\d.]+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: nestjs/test-results/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: nestjs/coverage/cobertura-coverage.xml
+    paths:
+      - nestjs/coverage/
   needs:
     - build_nestjs
   rules:
@@ -253,9 +345,12 @@ test_nestjs:
 sonar_springboot:
   extends: .sonar_backend
   image: eclipse-temurin:27-jdk
+  needs:
+    - job: test_springboot
+      artifacts: true
   script:
     - cd springboot
-    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-springboot" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-springboot"
+    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-springboot" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-springboot" -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
@@ -265,13 +360,16 @@ sonar_springboot:
 sonar_quarkus:
   extends: .sonar_backend
   image: eclipse-temurin:27-jdk
+  needs:
+    - job: test_quarkus
+      artifacts: true
   before_script:
     - apt-get update
     - apt-get install -y --no-install-recommends unzip
     - rm -rf /var/lib/apt/lists/*
   script:
     - cd quarkus
-    - ./mvnw --batch-mode -DskipTests test org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-quarkus" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-quarkus"
+    - ./mvnw --batch-mode -DskipTests test org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-quarkus" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-quarkus" -Dsonar.coverage.jacoco.xmlReportPaths=target/jacoco-report/jacoco.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
@@ -281,9 +379,12 @@ sonar_quarkus:
 sonar_micronaut:
   extends: .sonar_backend
   image: eclipse-temurin:27-jdk
+  needs:
+    - job: test_micronaut
+      artifacts: true
   script:
     - cd micronaut
-    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-micronaut" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-micronaut"
+    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-micronaut" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-micronaut" -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
@@ -298,9 +399,12 @@ sonar_micronaut:
 
 sonar_django:
   extends: .sonar_cli
+  needs:
+    - job: test_django
+      artifacts: true
   script:
     - cd jango
-    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-django" -Dsonar.sources=src,config,manage.py -Dsonar.tests=src "-Dsonar.test.inclusions=**/tests.py,**/test_*.py"
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-django" -Dsonar.sources=src,config,manage.py -Dsonar.tests=src "-Dsonar.test.inclusions=**/tests.py,**/test_*.py" -Dsonar.python.coverage.reportPaths=coverage.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
@@ -309,9 +413,12 @@ sonar_django:
 
 sonar_fast:
   extends: .sonar_cli
+  needs:
+    - job: test_fast
+      artifacts: true
   script:
     - cd fast
-    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-fast" -Dsonar.sources=src -Dsonar.tests=tests
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-fast" -Dsonar.sources=src -Dsonar.tests=tests -Dsonar.python.coverage.reportPaths=coverage.xml
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
@@ -321,10 +428,13 @@ sonar_fast:
 sonar_aspnet:
   extends: .sonar_backend
   image: mcr.microsoft.com/dotnet/sdk:11.0
+  needs:
+    - job: test_aspnet
+      artifacts: true
   script:
     - cd aspnet
     - dotnet tool install --tool-path /tmp/sonar-tools dotnet-sonarscanner --version 12.2.0
-    - /tmp/sonar-tools/dotnet-sonarscanner begin "/k:${CI_PROJECT_PATH_SLUG}-aspnet" "/d:sonar.token=${SONAR_TOKEN}" "/d:sonar.host.url=${SONAR_HOST_URL}"
+    - /tmp/sonar-tools/dotnet-sonarscanner begin "/k:${CI_PROJECT_PATH_SLUG}-aspnet" "/d:sonar.token=${SONAR_TOKEN}" "/d:sonar.host.url=${SONAR_HOST_URL}" "/d:sonar.cs.opencover.reportsPaths=coverage/coverage.opencover.xml"
     - dotnet build AspNetBackend.csproj --no-incremental --disable-build-servers
     - /tmp/sonar-tools/dotnet-sonarscanner end "/d:sonar.token=${SONAR_TOKEN}"
   rules:
@@ -335,9 +445,12 @@ sonar_aspnet:
 
 sonar_nestjs:
   extends: .sonar_cli
+  needs:
+    - job: test_nestjs
+      artifacts: true
   script:
     - cd nestjs
-    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-nestjs" -Dsonar.sources=src -Dsonar.tests=src,test "-Dsonar.test.inclusions=**/*.spec.ts,**/*-spec.ts,test/**"
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-nestjs" -Dsonar.sources=src -Dsonar.tests=src,test "-Dsonar.test.inclusions=**/*.spec.ts,**/*-spec.ts,test/**" -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:

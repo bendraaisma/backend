@@ -32,4 +32,15 @@ Configure a GitLab Deploy Token named `gitlab-deploy-token` with `read_registry`
 
 The default-branch pipeline analyzes each changed application as a separate SonarQube project. Project keys and display names use `${CI_PROJECT_PATH_SLUG}` followed by `-springboot`, `-quarkus`, `-micronaut`, `-django`, `-fast`, `-aspnet`, or `-nestjs`. Changing `.gitlab-ci.yml` runs all seven analyses. Community Build does not analyze other branches or merge requests. Analysis failures do not block the pipeline, and these jobs do not wait for the quality gate.
 
-Set `SONAR_HOST_URL` and a masked, protected `SONAR_TOKEN` in GitLab CI/CD variables. Because one token is used for seven projects, use a global analysis token with permission to analyze all projects; create the projects in SonarQube first or grant the token's user permission to create them. The runner must reach SonarQube and the scanner package registries. The jobs analyze source code but do not import test coverage reports.
+Each app's test job publishes JUnit results for GitLab's Tests tab, a line coverage percentage, and a coverage report for merge request annotations. Java jobs use JaCoCo (GitLab 17.6 or later); the other jobs use Cobertura. The corresponding SonarQube job downloads the report from its test job and imports JaCoCo, Python coverage XML, OpenCover, or LCOV as appropriate. Reports cover the tests already run in CI, not every possible local or end-to-end test.
+
+| App | Local coverage command (run from the app directory) | Report |
+| --- | --- | --- |
+| Spring Boot, Micronaut | `./gradlew test jacocoTestReport` | `build/reports/jacoco/test/` |
+| Quarkus | `./mvnw test` | `target/jacoco-report/` |
+| Django | `uv sync --group dev` then `uv run --group dev coverage run --source=src,config --omit='*/tests.py,*/test_*.py' manage.py test products --testrunner=xmlrunner.extra.djangotestrunner.XMLTestRunner` and `uv run --group dev coverage xml` | `coverage.xml` |
+| FastAPI | `uv sync --group dev` then `uv run --group dev coverage run --source=src -m xmlrunner discover -s tests -o test-results -v` and `uv run --group dev coverage xml` | `coverage.xml` |
+| ASP.NET | `dotnet test tests/AspNetBackend.IntegrationTests.csproj --logger "junit;LogFilePath=$PWD/TestResults/junit.xml" -p:CollectCoverage=true '-p:ExcludeByFile=**/obj/**/*.cs' '-p:CoverletOutputFormat=cobertura%2copencover' "-p:CoverletOutput=$PWD/coverage/"` | `coverage/` |
+| NestJS | `npm run test:e2e -- --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml` | `coverage/` |
+
+Set `SONAR_HOST_URL` and a masked, protected `SONAR_TOKEN` in GitLab CI/CD variables. Because one token is used for seven projects, use a global analysis token with permission to analyze all projects; create the projects in SonarQube first or grant the token's user permission to create them. The runner must reach SonarQube and the scanner package registries.
