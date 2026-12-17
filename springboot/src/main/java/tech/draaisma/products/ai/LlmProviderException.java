@@ -2,6 +2,9 @@ package tech.draaisma.products.ai;
 
 import java.time.Duration;
 
+import lombok.Getter;
+
+@Getter
 public class LlmProviderException extends RuntimeException {
   public enum Failure {
     RATE_LIMITED,
@@ -16,13 +19,5 @@ public class LlmProviderException extends RuntimeException {
     super("The AI provider request failed.");
     this.failure = failure;
     this.retryAfter = retryAfter;
-  }
-
-  public Failure getFailure() {
-    return failure;
-  }
-
-  public Duration getRetryAfter() {
-    return retryAfter;
   }
 }

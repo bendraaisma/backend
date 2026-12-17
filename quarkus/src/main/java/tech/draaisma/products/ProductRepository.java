@@ -3,13 +3,13 @@ package tech.draaisma.products;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class ProductRepository {
-  @Inject
-  EntityManager entityManager;
+  private final EntityManager entityManager;
 
   public List<Product> findAllByOrderByIdAsc() {
     return entityManager

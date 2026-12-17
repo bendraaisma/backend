@@ -2,17 +2,17 @@ package tech.draaisma.products;
 
 import java.util.List;
 
-import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import lombok.RequiredArgsConstructor;
 
 @Path("/api/products")
 @Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class ProductResource {
-  @Inject
-  ProductService productService;
+  private final ProductService productService;
 
   @GET
   public List<Product> getProducts() {

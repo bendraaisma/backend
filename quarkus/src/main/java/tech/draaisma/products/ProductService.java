@@ -3,13 +3,13 @@ package tech.draaisma.products;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class ProductService {
-  @Inject
-  ProductRepository productRepository;
+  private final ProductRepository productRepository;
 
   @Transactional(Transactional.TxType.SUPPORTS)
   public List<Product> getProducts() {

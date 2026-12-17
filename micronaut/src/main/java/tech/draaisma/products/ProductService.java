@@ -4,14 +4,12 @@ import java.util.List;
 
 import jakarta.inject.Singleton;
 import io.micronaut.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
 
 @Singleton
+@RequiredArgsConstructor
 public class ProductService {
   private final ProductRepository productRepository;
-
-  public ProductService(ProductRepository productRepository) {
-    this.productRepository = productRepository;
-  }
 
   @Transactional
   public List<Product> getProducts() {

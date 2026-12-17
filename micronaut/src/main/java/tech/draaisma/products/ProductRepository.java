@@ -4,14 +4,12 @@ import java.util.List;
 
 import jakarta.inject.Singleton;
 import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
 
 @Singleton
+@RequiredArgsConstructor
 public class ProductRepository {
   private final EntityManager entityManager;
-
-  public ProductRepository(EntityManager entityManager) {
-    this.entityManager = entityManager;
-  }
 
   public List<Product> findAllByOrderByIdAsc() {
     return entityManager
