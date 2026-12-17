@@ -33,8 +33,4 @@ if (!app.Environment.IsEnvironment("Testing"))
     await dbContext.Database.MigrateAsync();
 }
 
-app.Run();
-
-public partial class Program
-{
-}
+await app.RunAsync();
