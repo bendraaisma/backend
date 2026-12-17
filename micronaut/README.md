@@ -153,6 +153,13 @@ Build the executable shadow JAR:
 
 The JAR is written to `build/libs/`.
 
+Gradle verifies dependency and plugin checksums against `gradle/verification-metadata.xml`.
+When updating dependencies, regenerate the metadata with
+`./gradlew --no-daemon --refresh-dependencies --write-verification-metadata sha256 shadowJar test jacocoTestReport`
+and review the changes against trusted publisher checksums before accepting them.
+Generated checksums record the artifacts Gradle downloaded; they do not independently
+establish those artifacts' authenticity.
+
 ## Docker Compose
 
 The API is part of the Showcase Compose stack. From the Showcase repository root, build and start Micronaut and its PostgreSQL dependency:
