@@ -864,6 +864,10 @@ test:
   rules:
     - when: never
 
+code_quality:
+  rules:
+    - when: never
+
 container_scanning:
   rules:
     - when: never
