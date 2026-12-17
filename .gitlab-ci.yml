@@ -238,6 +238,112 @@ test_nestjs:
         - .gitlab-ci.yml
         - nestjs/**/*
 
+.sonar_backend:
+  stage: test
+  allow_failure: true
+  needs: []
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+
+sonar_springboot:
+  extends: .sonar_backend
+  image: eclipse-temurin:27-jdk
+  script:
+    - cd springboot
+    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-springboot" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-springboot"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+sonar_quarkus:
+  extends: .sonar_backend
+  image: eclipse-temurin:27-jdk
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends unzip
+    - rm -rf /var/lib/apt/lists/*
+  script:
+    - cd quarkus
+    - ./mvnw --batch-mode -DskipTests test org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-quarkus" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-quarkus"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+sonar_micronaut:
+  extends: .sonar_backend
+  image: eclipse-temurin:27-jdk
+  script:
+    - cd micronaut
+    - ./gradlew --no-daemon classes testClasses sonar "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-micronaut" "-Dsonar.projectName=${CI_PROJECT_PATH_SLUG}-micronaut"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+.sonar_cli:
+  extends: .sonar_backend
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+
+sonar_django:
+  extends: .sonar_cli
+  script:
+    - cd jango
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-django" -Dsonar.sources=src,config,manage.py -Dsonar.tests=src "-Dsonar.test.inclusions=**/tests.py,**/test_*.py"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+sonar_fast:
+  extends: .sonar_cli
+  script:
+    - cd fast
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-fast" -Dsonar.sources=src -Dsonar.tests=tests
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+sonar_aspnet:
+  extends: .sonar_backend
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  script:
+    - cd aspnet
+    - dotnet tool install --tool-path /tmp/sonar-tools dotnet-sonarscanner --version 12.2.0
+    - /tmp/sonar-tools/dotnet-sonarscanner begin "/k:${CI_PROJECT_PATH_SLUG}-aspnet" "/d:sonar.token=${SONAR_TOKEN}" "/d:sonar.host.url=${SONAR_HOST_URL}"
+    - dotnet build AspNetBackend.csproj --no-incremental --disable-build-servers
+    - /tmp/sonar-tools/dotnet-sonarscanner end "/d:sonar.token=${SONAR_TOKEN}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+sonar_nestjs:
+  extends: .sonar_cli
+  script:
+    - cd nestjs
+    - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-nestjs" -Dsonar.sources=src -Dsonar.tests=src,test "-Dsonar.test.inclusions=**/*.spec.ts,**/*-spec.ts,test/**"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
 .backend_container_scan:
   stage: test
   image: "$CS_ANALYZER_IMAGE"
