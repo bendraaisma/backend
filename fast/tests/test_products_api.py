@@ -1,16 +1,27 @@
 from decimal import Decimal
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from fast import main as run_server
 from fast.catalogue import CATEGORIES, PRODUCTS
 from fast.database import Base, get_session
 from fast.main import app
 from fast.models import Category, Product
+
+
+class ServerEntryPointTests(TestCase):
+    def test_binds_to_loopback_and_respects_port(self):
+        with patch.dict(os.environ, {"PORT": "8123"}), patch("uvicorn.run") as run:
+            run_server()
+
+        run.assert_called_once_with("fast.main:app", host="127.0.0.1", port=8123)
 
 
 class ProductApiIntegrationTests(TestCase):

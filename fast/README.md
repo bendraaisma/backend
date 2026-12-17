@@ -122,7 +122,7 @@ uv run alembic upgrade head
 uv run uvicorn fast.main:app --reload
 ```
 
-The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fastapi` schema. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
+The service listens on `http://localhost:8000`. Alternatively, `uv run fast` starts the packaged entry point on loopback; set `PORT` to change its port. The container uses its own Uvicorn command and listens on all container interfaces so other services can reach it. To use PostgreSQL instead, set `DATABASE_URL` before applying migrations; the database must exist and the user must have permission to create objects in the `fastapi` schema. The API returns relative image paths and does not connect to Garage. To display product images in Angular, start Garage and its image importer; see the [Showcase README](../../README.md).
 
 ## Running Tests
 
