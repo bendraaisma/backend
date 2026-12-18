@@ -54,6 +54,11 @@ class ProductListIntegrationTests(TestCase):
         self.assertRedirects(response, '/docs/')
         document = self.client.get('/openapi.json').json()
         self.assertEqual(document['info']['title'], 'Showcase Product Catalogue API')
+        self.assertEqual(
+            document['info']['description'],
+            'The common, unauthenticated, read-only catalogue API. '
+            'Search and category filtering are performed by clients.',
+        )
         self.assertEqual(document['paths']['/api/products']['get']['operationId'], 'listProducts')
         self.assertEqual(document['paths']['/api/products']['get']['tags'], ['Products'])
         schema = {

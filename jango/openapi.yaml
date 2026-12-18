@@ -2,10 +2,9 @@ openapi: 3.1.0
 info:
   title: Showcase Product Catalogue API
   version: 1.2.0
-  description: |
-    The common, unauthenticated, read-only catalogue API implemented by the
-    Showcase backends. Search and category filtering are performed by clients;
-    this endpoint defines no pagination, filtering, or sorting parameters.
+  description: >-
+    The common, unauthenticated, read-only catalogue API.
+    Search and category filtering are performed by clients.
 servers:
   - url: /
 paths:
