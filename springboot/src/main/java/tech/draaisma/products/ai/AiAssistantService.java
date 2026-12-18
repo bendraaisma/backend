@@ -76,7 +76,7 @@ public class AiAssistantService {
       }
       log.info("AI chat completed with {} catalog products.", products.size());
       return response(content.trim(), List.copyOf(products.values()));
-    } catch (ToolCallLimitExceededException exception) {
+    } catch (ToolCallLimitExceededException _) {
       log.warn("AI chat reached the product search tool call limit.");
       availabilityService.recordSuccess();
       return response(ConstantsUtil.TOOL_LIMIT_RESPONSE,
