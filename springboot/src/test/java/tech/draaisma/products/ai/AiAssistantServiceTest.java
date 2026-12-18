@@ -155,6 +155,22 @@ class AiAssistantServiceTest {
   }
 
   @Test
+  void productQuestionAcceptsAThirtyDollarMaximum() {
+    when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("PRODUCT"));
+    when(productSearchTool.search(any())).thenReturn(List.of());
+    when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
+      ToolCallback callback = invocation.getArgument(1);
+      callback.call("{\"maxPrice\":30}");
+      return "No matching products.";
+    });
+
+    service.chat(request("Find products less than 30 dollars."));
+
+    verify(productSearchTool).search(eq(
+        new ProductSearchCriteria(null, null, null, new BigDecimal("30"), null, 5)));
+  }
+
+  @Test
   void invalidProductCriteriaFailsWithoutQueryingCatalog() throws Exception {
     ProductRepository repository = mock(ProductRepository.class);
     service = new AiAssistantService(
@@ -179,7 +195,7 @@ class AiAssistantServiceTest {
           .andExpect(jsonPath("$.message").value("The product search failed. Please try again."));
 
       assertTrue(appender.list.stream().anyMatch(event -> event.getLevel() == Level.WARN
-          && event.getFormattedMessage().contains("invalid criteria")));
+          && event.getFormattedMessage().contains("invalid criteria (INVALID_PRICE_RANGE)")));
       assertFalse(appender.list.stream().anyMatch(event -> event.getFormattedMessage().contains("100")
           || event.getFormattedMessage().contains("20") || event.getThrowableProxy() != null));
       verify(availabilityService, never()).recordFailure(any());

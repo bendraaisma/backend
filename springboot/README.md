@@ -247,6 +247,8 @@ Business logs show catalog retrieval, AI classification, search results, and ava
 without including conversation text or search criteria values.
 Normal progress is logged at INFO; rejected criteria and provider interruptions at WARN; unexpected
 catalog or probe failures at ERROR. Repeated cached status checks are not logged.
+Rejected product-search criteria include a reason code, such as `INVALID_LIMIT` or
+`INVALID_PRICE_RANGE`, without logging the rejected values.
 If a product-search tool call fails, the chat request returns an HTTP 500 error instead of sending
 the tool error back to the model. The assistant displays an error, and the backend logs the failure
 without search values or SQL.

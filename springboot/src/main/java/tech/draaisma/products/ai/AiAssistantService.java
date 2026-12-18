@@ -82,7 +82,8 @@ public class AiAssistantService {
         ConstantsUtil.SEARCH_PRODUCTS_NAME,
         (arguments, context) -> {
           if (arguments == null) {
-            throw new ProductSearchTool.InvalidToolArgumentsException();
+            throw new ProductSearchTool.InvalidToolArgumentsException(
+                ProductSearchTool.InvalidToolArgumentsException.Reason.MISSING_ARGUMENTS);
           }
           return searchProducts(arguments.normalized(), products);
         })

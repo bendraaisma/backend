@@ -45,5 +45,25 @@ public class ProductSearchTool {
   }
 
   public static class InvalidToolArgumentsException extends RuntimeException {
+    public enum Reason {
+      MISSING_ARGUMENTS,
+      QUERY_TOO_LONG,
+      CATEGORY_TOO_LONG,
+      SORT_TOO_LONG,
+      NEGATIVE_PRICE,
+      INVALID_PRICE_RANGE,
+      INVALID_LIMIT,
+      INVALID_SORT
+    }
+
+    private final Reason reason;
+
+    public InvalidToolArgumentsException(Reason reason) {
+      this.reason = reason;
+    }
+
+    public Reason reason() {
+      return reason;
+    }
   }
 }

@@ -20,6 +20,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import tech.draaisma.products.ProductRepository;
+import tech.draaisma.products.ai.ProductSearchTool.InvalidToolArgumentsException;
+import tech.draaisma.products.ai.ProductSearchTool.InvalidToolArgumentsException.Reason;
 
 class ProductSearchToolTest {
   @Test
@@ -45,16 +47,20 @@ class ProductSearchToolTest {
   @Test
   void rejectsInvalidCriteria() {
     ProductSearchTool tool = new ProductSearchTool(mock(ProductRepository.class));
-    List<ProductSearchCriteria> invalid = List.of(
-        new ProductSearchCriteria("x".repeat(301), null, null, null, null, null),
-        new ProductSearchCriteria(null, null, new BigDecimal("-1"), null, null, null),
-        new ProductSearchCriteria(null, null, BigDecimal.TEN, BigDecimal.ONE, null, null),
-        new ProductSearchCriteria(null, null, null, null, null, 0),
-        new ProductSearchCriteria(null, null, null, null, "unknown", null));
+    record InvalidCase(ProductSearchCriteria criteria, Reason reason) {}
+    List<InvalidCase> invalid = List.of(
+        new InvalidCase(new ProductSearchCriteria("x".repeat(301), null, null, null, null, null), Reason.QUERY_TOO_LONG),
+        new InvalidCase(new ProductSearchCriteria(null, "x".repeat(101), null, null, null, null), Reason.CATEGORY_TOO_LONG),
+        new InvalidCase(new ProductSearchCriteria(null, null, null, null, "x".repeat(21), null), Reason.SORT_TOO_LONG),
+        new InvalidCase(new ProductSearchCriteria(null, null, new BigDecimal("-1"), null, null, null), Reason.NEGATIVE_PRICE),
+        new InvalidCase(new ProductSearchCriteria(null, null, BigDecimal.TEN, BigDecimal.ONE, null, null), Reason.INVALID_PRICE_RANGE),
+        new InvalidCase(new ProductSearchCriteria(null, null, null, null, null, 0), Reason.INVALID_LIMIT),
+        new InvalidCase(new ProductSearchCriteria(null, null, null, null, "unknown", null), Reason.INVALID_SORT));
 
-    for (ProductSearchCriteria criteria : invalid) {
-      assertThrows(ProductSearchTool.InvalidToolArgumentsException.class,
-          () -> tool.search(criteria.normalized()));
+    for (InvalidCase testCase : invalid) {
+      InvalidToolArgumentsException exception = assertThrows(InvalidToolArgumentsException.class,
+          () -> tool.search(testCase.criteria().normalized()));
+      assertEquals(testCase.reason(), exception.reason());
     }
     assertThrows(NullPointerException.class, () -> tool.search(null));
   }

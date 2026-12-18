@@ -57,8 +57,8 @@ public class AiAssistantController {
       String sqlState = databaseCause instanceof SQLException sqlException ? sqlException.getSQLState() : null;
       log.error("Product search tool could not access the catalog ({}, SQL state {}).",
           cause.getClass().getSimpleName(), sqlState);
-    } else if (cause instanceof ProductSearchTool.InvalidToolArgumentsException) {
-      log.warn("AI product search received invalid criteria.");
+    } else if (cause instanceof ProductSearchTool.InvalidToolArgumentsException invalidArguments) {
+      log.warn("AI product search received invalid criteria ({}).", invalidArguments.reason());
     } else {
       log.error("AI product search failed ({}).", cause == null ? "unknown" : cause.getClass().getSimpleName());
     }
