@@ -171,6 +171,43 @@ class AiAssistantServiceTest {
   }
 
   @Test
+  void invalidLimitWithoutACorrectedSearchDoesNotProduceASuccessResponse() {
+    when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("PRODUCT"));
+    when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
+      ToolCallback callback = invocation.getArgument(1);
+      String result = callback.call("{\"maxPrice\":30,\"limit\":0}");
+      assertTrue(result.contains("No search was performed"));
+      assertTrue(result.contains("between 1 and 10"));
+      return "No matching products.";
+    });
+
+    AiChatResponse response = service.chat(request("Find products less than 30 dollars."));
+
+    assertEquals(ConstantsUtil.TOOL_LIMIT_RESPONSE, response.message().content());
+    assertEquals(List.of(), response.products());
+    verifyNoInteractions(productSearchTool);
+  }
+
+  @Test
+  void invalidLimitAfterASuccessfulSearchDoesNotReturnStaleProducts() {
+    when(llmProvider.classify(anyList())).thenReturn(new AiTopicClassification("PRODUCT"));
+    var product = new AiChatResponse.Product(
+        1L, "Product", new BigDecimal("25"), "Description", "category", "image.png");
+    when(productSearchTool.search(any())).thenReturn(List.of(product));
+    when(llmProvider.chat(anyList(), any())).thenAnswer(invocation -> {
+      ToolCallback callback = invocation.getArgument(1);
+      callback.call("{\"limit\":10}");
+      callback.call("{\"maxPrice\":30,\"limit\":100}");
+      return "No matching products.";
+    });
+
+    AiChatResponse response = service.chat(request("Find products less than 30 dollars."));
+
+    assertEquals(ConstantsUtil.TOOL_LIMIT_RESPONSE, response.message().content());
+    assertEquals(List.of(), response.products());
+  }
+
+  @Test
   void invalidProductCriteriaFailsWithoutQueryingCatalog() throws Exception {
     ProductRepository repository = mock(ProductRepository.class);
     service = new AiAssistantService(

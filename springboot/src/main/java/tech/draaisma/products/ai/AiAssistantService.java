@@ -2,6 +2,8 @@ package tech.draaisma.products.ai;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
@@ -58,7 +60,8 @@ public class AiAssistantService {
     log.info("AI chat classified as product discovery.");
 
     var products = new LinkedHashMap<Long, AiChatResponse.Product>();
-    ToolCallback searchProducts = searchProductsCallback(products);
+    var invalidLimitPending = new AtomicBoolean();
+    ToolCallback searchProducts = searchProductsCallback(products, invalidLimitPending);
     log.info("Requesting an AI product response.");
     try {
       String content = callProvider(() -> llmProvider.chat(history, searchProducts));
@@ -67,25 +70,43 @@ public class AiAssistantService {
         availabilityService.recordInvalidResponse();
         throw new AiUnavailableException();
       }
+      if (invalidLimitPending.get()) {
+        log.warn("AI chat ended without correcting the product search limit.");
+        return response(ConstantsUtil.TOOL_LIMIT_RESPONSE, List.of());
+      }
       log.info("AI chat completed with {} catalog products.", products.size());
       return response(content.trim(), List.copyOf(products.values()));
     } catch (ToolCallLimitExceededException exception) {
       log.warn("AI chat reached the product search tool call limit.");
       availabilityService.recordSuccess();
-      return response(ConstantsUtil.TOOL_LIMIT_RESPONSE, List.copyOf(products.values()));
+      return response(ConstantsUtil.TOOL_LIMIT_RESPONSE,
+          invalidLimitPending.get() ? List.of() : List.copyOf(products.values()));
     }
   }
 
   private ToolCallback searchProductsCallback(
-      LinkedHashMap<Long, AiChatResponse.Product> products) {
-    return FunctionToolCallback.<ProductSearchCriteria, List<AiChatResponse.Product>>builder(
+      LinkedHashMap<Long, AiChatResponse.Product> products, AtomicBoolean invalidLimitPending) {
+    return FunctionToolCallback.<ProductSearchCriteria, Object>builder(
         ConstantsUtil.SEARCH_PRODUCTS_NAME,
         (arguments, context) -> {
           if (arguments == null) {
             throw new ProductSearchTool.InvalidToolArgumentsException(
                 ProductSearchTool.InvalidToolArgumentsException.Reason.MISSING_ARGUMENTS);
           }
-          return searchProducts(arguments.normalized(), products);
+          ProductSearchCriteria normalized;
+          try {
+            normalized = arguments.normalized();
+          } catch (ProductSearchTool.InvalidToolArgumentsException exception) {
+            if (exception.reason() != ProductSearchTool.InvalidToolArgumentsException.Reason.INVALID_LIMIT) {
+              throw exception;
+            }
+            log.warn("AI product search received an invalid limit; requesting corrected criteria.");
+            invalidLimitPending.set(true);
+            return Map.of("error", ConstantsUtil.INVALID_SEARCH_LIMIT);
+          }
+          List<AiChatResponse.Product> results = searchProducts(normalized, products);
+          invalidLimitPending.set(false);
+          return results;
         })
         .description(ConstantsUtil.SEARCH_PRODUCTS_DESCRIPTION)
         .inputType(ProductSearchCriteria.class)

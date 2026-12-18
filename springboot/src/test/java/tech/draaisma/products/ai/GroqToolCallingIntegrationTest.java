@@ -4,8 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -33,6 +39,7 @@ import tools.jackson.databind.ObjectMapper;
 class GroqToolCallingIntegrationTest {
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
   private static final List<JsonNode> REQUESTS = new CopyOnWriteArrayList<>();
+  private static volatile Scenario scenario = Scenario.DEFAULT;
   private static HttpServer server;
 
   @DynamicPropertySource
@@ -40,7 +47,9 @@ class GroqToolCallingIntegrationTest {
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     server.createContext("/openai/v1/chat/completions", exchange -> {
       REQUESTS.add(OBJECT_MAPPER.readTree(exchange.getRequestBody()));
-      String body = REQUESTS.size() == 1
+      String body = scenario != Scenario.DEFAULT
+          ? retryResponse(REQUESTS.size())
+          : REQUESTS.size() == 1
           ? """
               {"id":"test","object":"chat.completion","created":1,"model":"test-model",
                "choices":[{"index":0,"finish_reason":"tool_calls","message":{
@@ -78,6 +87,34 @@ class GroqToolCallingIntegrationTest {
   @BeforeEach
   void clearRequests() {
     REQUESTS.clear();
+    scenario = Scenario.DEFAULT;
+  }
+
+  private static String retryResponse(int requestNumber) {
+    if (requestNumber == 1) {
+      return """
+          {"id":"test","object":"chat.completion","created":1,"model":"test-model",
+           "choices":[{"index":0,"finish_reason":"stop",
+             "message":{"role":"assistant","content":"{\\"category\\":\\"PRODUCT\\"}"}}]}
+          """;
+    }
+    if (requestNumber == 2 || requestNumber == 3 || scenario == Scenario.REPEAT_INVALID_LIMIT) {
+      String arguments = requestNumber == 2 || scenario == Scenario.REPEAT_INVALID_LIMIT
+          ? "{\"maxPrice\":30,\"limit\":100}"
+          : "{\"maxPrice\":30,\"limit\":10}";
+      return """
+          {"id":"test","object":"chat.completion","created":1,"model":"test-model",
+           "choices":[{"index":0,"finish_reason":"tool_calls","message":{
+             "role":"assistant","content":null,
+             "tool_calls":[{"id":"call-%d","type":"function",
+               "function":{"name":"searchProducts","arguments":%s}}]}}]}
+          """.formatted(requestNumber, OBJECT_MAPPER.writeValueAsString(arguments));
+    }
+    return """
+        {"id":"test","object":"chat.completion","created":1,"model":"test-model",
+         "choices":[{"index":0,"finish_reason":"stop",
+           "message":{"role":"assistant","content":"Found a product."}}]}
+        """;
   }
 
   @Test
@@ -118,6 +155,52 @@ class GroqToolCallingIntegrationTest {
     }
     assertTrue(foundToolCall);
     assertTrue(foundToolResult);
+  }
+
+  @Test
+  void modelCanCorrectAnInvalidLimitAndSearchWithTheOriginalPrice() {
+    scenario = Scenario.RETRY_INVALID_LIMIT;
+    AiAvailabilityService availability = mock(AiAvailabilityService.class);
+    when(availability.getStatus()).thenReturn(
+        new AiAvailabilityService.AvailabilityResponse(true, AiAvailabilityService.Status.ONLINE, null));
+    ProductSearchTool search = mock(ProductSearchTool.class);
+    var product = new AiChatResponse.Product(
+        1L, "Product", new BigDecimal("25"), "Description", "category", "image.png");
+    when(search.search(any())).thenReturn(List.of(product));
+    var assistant = new AiAssistantService(new AiProperties(), provider, availability, search);
+
+    AiChatResponse response = assistant.chat(
+        new AiChatRequest(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
+
+    assertEquals("Found a product.", response.message().content());
+    assertEquals(List.of(product), response.products());
+    assertEquals(4, REQUESTS.size());
+    assertTrue(REQUESTS.get(2).path("messages").toString().contains("No search was performed"));
+    verify(search).search(new ProductSearchCriteria(null, null, null, new BigDecimal("30"), null, 10));
+  }
+
+  @Test
+  void repeatedInvalidLimitsStopAtTheToolCallLimit() {
+    scenario = Scenario.REPEAT_INVALID_LIMIT;
+    AiAvailabilityService availability = mock(AiAvailabilityService.class);
+    when(availability.getStatus()).thenReturn(
+        new AiAvailabilityService.AvailabilityResponse(true, AiAvailabilityService.Status.ONLINE, null));
+    ProductSearchTool search = mock(ProductSearchTool.class);
+    var assistant = new AiAssistantService(new AiProperties(), provider, availability, search);
+
+    AiChatResponse response = assistant.chat(
+        new AiChatRequest(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
+
+    assertEquals(ConstantsUtil.TOOL_LIMIT_RESPONSE, response.message().content());
+    assertEquals(List.of(), response.products());
+    assertEquals(5, REQUESTS.size());
+    verifyNoInteractions(search);
+  }
+
+  private enum Scenario {
+    DEFAULT,
+    RETRY_INVALID_LIMIT,
+    REPEAT_INVALID_LIMIT
   }
 
   public record SearchArguments() {

@@ -249,8 +249,9 @@ Normal progress is logged at INFO; rejected criteria and provider interruptions 
 catalog or probe failures at ERROR. Repeated cached status checks are not logged.
 Rejected product-search criteria include a reason code, such as `INVALID_LIMIT` or
 `INVALID_PRICE_RANGE`, without logging the rejected values.
-If a product-search tool call fails, the chat request returns an HTTP 500 error instead of sending
-the tool error back to the model. The assistant displays an error, and the backend logs the failure
-without search values or SQL.
+If the model supplies an invalid result limit, it receives a fixed correction message and can retry
+within the configured tool-call limit. If it does not correct the limit, the assistant reports that
+the search could not be completed. Other product-search failures return HTTP 500 without sending
+the error to the model; the backend logs the failure without search values or SQL.
 
 The Compose stack's default database password is `change-me`. It is only a local-development placeholder. The API has no authentication; do not expose it or reuse the sample credentials in a shared or production environment.
