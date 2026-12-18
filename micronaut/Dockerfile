@@ -1,11 +1,11 @@
 FROM eclipse-temurin:27-jdk AS build
 
-WORKDIR /workspace
+WORKDIR /workspace/micronaut
 
-COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
-COPY gradle ./gradle
+COPY micronaut/gradlew micronaut/settings.gradle.kts micronaut/build.gradle.kts micronaut/gradle.properties micronaut/openapi.properties micronaut/openapi.yaml ./
+COPY micronaut/gradle ./gradle
 RUN chmod +x gradlew
-COPY src/main ./src/main
+COPY micronaut/src/main ./src/main
 
 RUN ./gradlew --no-daemon shadowJar \
     && jar_path="$(find build/libs -maxdepth 1 -type f -name '*-all.jar' -print -quit)" \

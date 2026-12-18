@@ -1,7 +1,23 @@
+import yaml
+
+from django.conf import settings
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 from products.models import Product
+
+
+@require_GET
+def openapi_schema(request):
+    contract = settings.BASE_DIR / 'openapi.yaml'
+    with contract.open(encoding='utf-8') as file:
+        return JsonResponse(yaml.safe_load(file))
+
+
+@require_GET
+def swagger_ui(request):
+    return render(request, 'products/swagger_ui.html')
 
 
 @require_GET

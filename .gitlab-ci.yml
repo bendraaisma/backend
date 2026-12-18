@@ -15,6 +15,8 @@ workflow:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - aspnet/**/*
         - fast/**/*
         - jango/**/*
@@ -33,6 +35,18 @@ validate_ci:
   rules:
     - changes:
         - .gitlab-ci.yml
+
+validate_api_contract:
+  stage: test
+  image: node:24
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
 
 .build_backend_app:
   stage: build
@@ -58,7 +72,7 @@ validate_ci:
         printf '{"auths":{"%s":{"auth":"%s"},"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$AUTH" "$PUSH_REGISTRY" "$AUTH" > /kaniko/.docker/config.json
       fi
     - /kaniko/executor
-      --context "${CI_PROJECT_DIR}/${APP_DIRECTORY}"
+      --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/${APP_DIRECTORY}/Dockerfile"
       --destination "${PUSH_IMAGE}:${CI_COMMIT_SHA}"
       --cache=true
@@ -73,6 +87,8 @@ build_springboot:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - springboot/**/*
 
 build_quarkus:
@@ -83,6 +99,8 @@ build_quarkus:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - quarkus/**/*
 
 build_micronaut:
@@ -93,6 +111,8 @@ build_micronaut:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - micronaut/**/*
 
 build_django:
@@ -103,6 +123,8 @@ build_django:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - jango/**/*
 
 build_fast:
@@ -113,6 +135,8 @@ build_fast:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - fast/**/*
 
 build_aspnet:
@@ -123,6 +147,8 @@ build_aspnet:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - aspnet/**/*
 
 build_nestjs:
@@ -133,6 +159,8 @@ build_nestjs:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - .dockerignore
+        - api-contract/**/*
         - nestjs/**/*
 
 .jacoco_coverage:
@@ -163,11 +191,30 @@ test_springboot:
         path: springboot/build/reports/jacoco/test/jacocoTestReport.xml
     paths:
       - springboot/build/reports/jacoco/test/
+      - springboot/build/openapi.generated.json
   needs:
     - build_springboot
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - springboot/**/*
+
+validate_springboot_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_springboot
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:springboot
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - springboot/**/*
 
 test_quarkus:
@@ -193,11 +240,30 @@ test_quarkus:
         path: quarkus/target/jacoco-report/jacoco.xml
     paths:
       - quarkus/target/jacoco-report/
+      - quarkus/target/openapi.generated.json
   needs:
     - build_quarkus
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - quarkus/**/*
+
+validate_quarkus_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_quarkus
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:quarkus
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - quarkus/**/*
 
 test_micronaut:
@@ -219,11 +285,30 @@ test_micronaut:
         path: micronaut/build/reports/jacoco/test/jacocoTestReport.xml
     paths:
       - micronaut/build/reports/jacoco/test/
+      - micronaut/build/classes/java/main/META-INF/swagger/showcase-product-catalogue-api-1.2.0.json
   needs:
     - build_micronaut
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - micronaut/**/*
+
+validate_micronaut_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_micronaut
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:micronaut
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - micronaut/**/*
 
 test_django:
@@ -252,6 +337,23 @@ test_django:
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - jango/**/*
+
+validate_django_contract:
+  stage: test
+  image: node:24
+  needs:
+    - test_django
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:django
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - jango/**/*
 
 test_fast:
@@ -265,6 +367,7 @@ test_fast:
     - uv run --group dev coverage run --source=src -m xmlrunner discover -s tests -o test-results -v
     - uv run --group dev coverage xml
     - uv run --group dev coverage report
+    - uv run --group dev python -c "import json; from fast.main import app; print(json.dumps(app.openapi()))" > openapi.generated.json
   coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+)%/'
   artifacts:
     when: always
@@ -275,11 +378,31 @@ test_fast:
         path: fast/coverage.xml
     paths:
       - fast/coverage.xml
+      - fast/openapi.generated.json
   needs:
     - build_fast
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - fast/**/*
+
+validate_fast_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_fast
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:fast
+    - npm run test:diff
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - fast/**/*
 
 test_aspnet:
@@ -298,11 +421,30 @@ test_aspnet:
         path: aspnet/coverage/coverage.cobertura.xml
     paths:
       - aspnet/coverage/
+      - aspnet/openapi.generated.json
   needs:
     - build_aspnet
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - aspnet/**/*
+
+validate_aspnet_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_aspnet
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:aspnet
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - aspnet/**/*
 
 test_nestjs:
@@ -323,11 +465,30 @@ test_nestjs:
         path: nestjs/coverage/cobertura-coverage.xml
     paths:
       - nestjs/coverage/
+      - nestjs/openapi.generated.json
   needs:
     - build_nestjs
   rules:
     - changes:
         - .gitlab-ci.yml
+        - api-contract/**/*
+        - nestjs/**/*
+
+validate_nestjs_contract:
+  stage: test
+  image: node:24
+  needs:
+    - job: test_nestjs
+      artifacts: true
+  script:
+    - cd api-contract
+    - npm ci
+    - npm run lint
+    - npm run check:nestjs
+  rules:
+    - changes:
+        - .gitlab-ci.yml
+        - api-contract/**/*
         - nestjs/**/*
 
 .sonar_backend:

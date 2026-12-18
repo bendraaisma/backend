@@ -77,6 +77,13 @@ Each product response contains:
 
 The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
+The root path `/` redirects to Swagger UI at `/swagger-ui/index.html`; OpenAPI JSON is at
+`/swagger/showcase-product-catalogue-api-1.2.0.json`. Micronaut generates the document from
+application annotations and the local [openapi.yaml](openapi.yaml) schemas.
+CI compares the generated document with the [shared contract](../api-contract/openapi.yaml);
+runtime behavior is covered separately by integration tests. The Docker build context is the
+`backend` directory.
+
 ## Project Structure
 
 ```text
@@ -85,7 +92,7 @@ src/
 │   ├── java/tech/draaisma/products/
 │   │   ├── Category.java
 │   │   ├── Product.java
-│   │   ├── ProductController.java
+│   │   ├── ProductsController.java
 │   │   ├── ProductRepository.java
 │   │   └── ProductService.java
 │   └── resources/
@@ -94,7 +101,7 @@ src/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    ├── java/tech/draaisma/products/ProductControllerTest.java
+    ├── java/tech/draaisma/products/ProductsControllerTest.java
     └── resources/
         ├── application-test.properties
         └── db/test-migration/

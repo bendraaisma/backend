@@ -20,7 +20,7 @@ public class AiAvailabilityService {
     DISABLED
   }
 
-  public record AvailabilityResponse(boolean available, Status status, String message) {
+  public record Availability(boolean available, Status status, String message) {
   }
 
   private final AiProperties properties;
@@ -33,7 +33,7 @@ public class AiAvailabilityService {
   private long stateVersion;
   private long probeVersion;
 
-  public AvailabilityResponse getStatus() {
+  public Availability getStatus() {
     CompletableFuture<Void> probe;
     boolean startProbe = false;
     long expectedVersion = 0;
@@ -178,13 +178,13 @@ public class AiAvailabilityService {
     }
   }
 
-  private AvailabilityResponse response() {
+  private Availability response() {
     String message = switch (status) {
       case ONLINE, DISABLED -> null;
       case RATE_LIMITED -> ConstantsUtil.RATE_LIMITED_MESSAGE;
       case QUOTA_EXCEEDED -> ConstantsUtil.QUOTA_EXCEEDED_MESSAGE;
       case PROVIDER_UNAVAILABLE -> ConstantsUtil.PROVIDER_UNAVAILABLE_MESSAGE;
     };
-    return new AvailabilityResponse(status == Status.ONLINE, status, message);
+    return new Availability(status == Status.ONLINE, status, message);
   }
 }

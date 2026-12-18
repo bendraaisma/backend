@@ -1,9 +1,9 @@
-using Tech.Draaisma.Models;
+using Tech.Draaisma.Contracts;
 
 namespace Tech.Draaisma.Services;
 
 public interface IProductService
 {
-    Task<IReadOnlyList<ProductResponse>> GetAllAsync(
+    Task<IReadOnlyList<Product>> GetAllAsync(
         CancellationToken cancellationToken);
 }

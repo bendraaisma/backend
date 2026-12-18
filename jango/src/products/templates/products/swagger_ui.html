@@ -1,0 +1,16 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Showcase Product Catalogue API</title>
+  <link rel="stylesheet" href="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui.css' %}">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js' %}"></script>
+  <script>
+    SwaggerUIBundle({url: "{% url 'openapi-schema' %}", dom_id: "#swagger-ui"});
+  </script>
+</body>
+</html>

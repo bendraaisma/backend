@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: Showcase Product Catalogue API
+  version: 1.2.0
+paths:
+  /api/products:
+    get:
+      tags: [Products]
+      summary: List products
+      description: Returns the complete catalogue in ascending product ID order.
+      responses:
+        default:
+          description: An unexpected server error. Error bodies vary by backend.
+components:
+  schemas:
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, title, price, description, category, image, rating]
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        price:
+          type: number
+        description:
+          type: [string, 'null']
+        category:
+          type: string
+        image:
+          type: [string, 'null']
+        rating:
+          $ref: '#/components/schemas/Rating'
+    Rating:
+      type: object
+      additionalProperties: false
+      required: [rate, count]
+      properties:
+        rate:
+          type: [number, 'null']
+        count:
+          type: integer
+          format: int32

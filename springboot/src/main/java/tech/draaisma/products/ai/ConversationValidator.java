@@ -6,7 +6,7 @@ import lombok.experimental.UtilityClass;
 
 @UtilityClass
 class ConversationValidator {
-  List<AiChatMessage> validateAndLimit(AiChatRequest request, int maximumContext) {
+  List<AiChatMessage> validateAndLimit(AiConversation request, int maximumContext) {
     if (request == null || request.messages() == null || request.messages().isEmpty()) {
       throw new IllegalArgumentException("At least one message is required.");
     }

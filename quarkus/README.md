@@ -75,7 +75,7 @@ Each product response contains:
 | `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count` |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. When accessed directly, the root path `/` redirects to Swagger UI at `/q/swagger-ui/`, and OpenAPI JSON is available at `/q/openapi?format=json`. The shared catalogue contract and compatibility checks are described in the [backend README](../README.md#shared-api-contract). The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
 
@@ -85,7 +85,7 @@ src/
 │   ├── java/tech/draaisma/products/
 │   │   ├── Category.java
 │   │   ├── Product.java
-│   │   ├── ProductResource.java
+│   │   ├── ProductsResource.java
 │   │   ├── ProductRepository.java
 │   │   └── ProductService.java
 │   └── resources/
@@ -94,7 +94,7 @@ src/
 │           ├── V1__create_product_tables.sql
 │           └── V2__seed_products.sql
 └── test/
-    └── java/tech/draaisma/products/ProductResourceTest.java
+    └── java/tech/draaisma/products/ProductsResourceTest.java
 Dockerfile
 pom.xml
 mvnw

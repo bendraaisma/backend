@@ -77,6 +77,11 @@ Each product response contains:
 
 The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
+The root path `/` redirects to Swagger UI at `/docs/`; OpenAPI JSON is at `/openapi.json`.
+The document is maintained in [openapi.yaml](openapi.yaml) and bundled in the production image.
+CI compares it with the [shared contract](../api-contract/openapi.yaml), and tests validate
+actual catalogue responses against it. The Docker build context is the `backend` directory.
+
 ## Project Structure
 
 ```text
@@ -126,7 +131,8 @@ The service listens on `http://localhost:8000`. To use PostgreSQL instead, set `
 ## Running Tests
 
 ```bash
-uv run python manage.py test products
+uv sync --group dev
+uv run --group dev python manage.py test products
 ```
 
 With `DATABASE_URL` unset, Django creates its test database using in-memory SQLite, so PostgreSQL is not required. If `DATABASE_URL` is set, tests use a PostgreSQL test database instead.

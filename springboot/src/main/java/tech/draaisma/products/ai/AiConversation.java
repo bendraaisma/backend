@@ -6,5 +6,5 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
-public record AiChatRequest(@NotEmpty @Size(max = 30) List<@Valid AiChatMessage> messages) {
+public record AiConversation(@NotEmpty @Size(max = 30) List<@Valid AiChatMessage> messages) {
 }

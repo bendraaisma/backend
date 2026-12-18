@@ -3,7 +3,7 @@ FROM python:3.15-slim AS build
 WORKDIR /app
 
 RUN python -m pip install --no-cache-dir uv
-COPY pyproject.toml uv.lock ./
+COPY fast/pyproject.toml fast/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode
 
 FROM python:3.15-slim
@@ -15,9 +15,9 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 WORKDIR /app
 COPY --from=build /app/.venv .venv
-COPY alembic.ini ./
-COPY alembic ./alembic
-COPY src ./src
+COPY fast/alembic.ini ./
+COPY fast/alembic ./alembic
+COPY fast/src ./src
 
 RUN groupadd --system fast \
     && useradd --system --gid fast --home-dir /app fast \

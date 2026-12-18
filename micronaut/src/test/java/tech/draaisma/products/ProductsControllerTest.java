@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.client.HttpClient;
@@ -16,10 +17,29 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 
 @MicronautTest
-class ProductControllerTest {
+class ProductsControllerTest {
   @Inject
   @Client("/")
   HttpClient client;
+
+  @Test
+  void openApiAndSwaggerUiAreAvailable() {
+    HttpResponse<?> redirect = client.toBlocking().exchange(HttpRequest.GET("/"));
+    assertEquals(HttpStatus.FOUND, redirect.getStatus());
+    assertEquals("/swagger-ui/index.html", redirect.getHeaders().get(HttpHeaders.LOCATION));
+    String document = client.toBlocking().retrieve("/swagger/showcase-product-catalogue-api-1.2.0.json");
+    assertTrue(document.contains("\"operationId\":\"listProducts\""));
+    assertTrue(document.contains("\"tags\":[\"Products\"]"));
+    assertTrue(document.contains("\"Rating\":{"));
+    assertTrue(document.contains("#/components/schemas/Rating"));
+    assertFalse(document.contains("Product.Rating"));
+    assertTrue(document.contains("\"additionalProperties\":false"));
+    assertTrue(document.contains("\"summary\":\"List products\""));
+    assertTrue(document.contains("\"default\":{\"description\":\"An unexpected server error."));
+    String ui = client.toBlocking().retrieve("/swagger-ui/index.html");
+    assertTrue(ui.contains("SwaggerUIBundle"));
+    assertNotNull(client.toBlocking().retrieve("/swagger-ui/res/swagger-ui.css"));
+  }
 
   @Test
   void getProductsReturnsProductsInApiFormatOrderedById() {

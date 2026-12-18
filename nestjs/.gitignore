@@ -21,6 +21,8 @@ lerna-debug.log*
 # Tests
 /coverage
 /test-results
+/openapi.generated.json
+/openapi.normalized.json
 /.nyc_output
 
 # IDEs and editors

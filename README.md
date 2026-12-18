@@ -13,6 +13,57 @@ This repository contains seven implementations of the Showcase read-only product
 - [NestJS](nestjs/README.md)
 
 Each service README includes its setup, configuration, build, and test instructions.
+When accessed directly, each backend's root path `/` redirects to its Swagger UI.
+All backend Dockerfiles use this repository as their build context. For a standalone image build,
+run `docker build -f <app>/Dockerfile .` from the backend directory (use `jango` for Django).
+Each backend maintains its own API documentation; CI compares it against the shared contract.
+
+## Shared API contract
+
+The [OpenAPI contract](api-contract/openapi.yaml) describes the common catalogue endpoint.
+It is kept in this repository because backend CI and builds check out this submodule independently
+of the showcase root. The catalogue is unauthenticated and read-only; search and filtering happen
+in the clients. Spring Boot's AI endpoints are an implementation-specific extension, not part of
+the common contract. Error bodies are not yet standardized between frameworks.
+
+The contract is linted with Redocly in CI. Django's local document and the generated documents
+for Spring Boot, Quarkus, Micronaut, FastAPI, ASP.NET Core and NestJS are compared against it in
+both directions, with regression tests for representative incompatible changes. Equivalent
+nullable unions are normalized before comparison. Django also validates actual catalogue
+responses against its local schema. Micronaut's generated document includes locally maintained
+schemas, so the comparison alone does not establish runtime conformance.
+
+| Implementation | Framework version | Existing application endpoints | Documentation status |
+| --- | --- | --- | --- |
+| Spring Boot | 4.2.0 | Catalogue; AI status and chat | OpenAPI and Swagger UI; catalogue contract checked |
+| Quarkus | 4.0.1 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| Micronaut | 5.2.8 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| Django | 6.1.4 | Catalogue | Local OpenAPI and Swagger UI; contract and response schema checked |
+| FastAPI | 0.165.2 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| ASP.NET Core | 11.0 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| NestJS | 12.6.3 | Catalogue | OpenAPI and Swagger UI; contract checked |
+
+Catalogue operations require no authentication and return the full list without server-side
+pagination. None of the catalogue APIs currently provide product-by-ID, mutation, or public
+search/filter endpoints. See each service README for its direct documentation URLs. The Angular
+frontend also provides a central API Explorer at `/api-explorer/`; it fetches each backend's
+document through the frontend proxy and routes interactive requests to the selected backend.
+
+To run the FastAPI contract check locally:
+
+```bash
+cd fast
+uv run --group dev python -c "import json; from fast.main import app; print(json.dumps(app.openapi()))" > openapi.generated.json
+cd ../api-contract
+npm ci
+npm run lint
+npm run check:fast
+npm run test:diff
+```
+
+The generated file is ignored by Git and can be removed after the check.
+To check Quarkus, run `./mvnw test` in `quarkus/`, then run `npm run check:quarkus` in
+`api-contract/`. Its generated files remain in the ignored `quarkus/target/` directory.
 
 ## CI registry
 
@@ -22,7 +73,7 @@ The internal connection uses unencrypted HTTP, exposing registry traffic and aut
 
 ## Kubernetes deployment
 
-The GitLab pipeline includes Auto DevOps. App-specific build, test, and container-scanning jobs run when files in that app's directory change. A change to `.gitlab-ci.yml` runs those jobs for all seven apps so pipeline changes are validated across each app; unrelated changes do not trigger app builds. Auto DevOps source/dependency security jobs remain enabled, while its Code Quality job is disabled in favor of SonarQube. The template's generic single-app build, test, container scan, and deployment jobs are replaced by app-specific jobs.
+The GitLab pipeline includes Auto DevOps. App-specific build, test, and container-scanning jobs run when files in that app's directory change. A change to `.gitlab-ci.yml` runs those jobs for all seven apps. Changes to `api-contract/` run all seven builds, tests, and contract checks; changes to `.dockerignore` run all seven builds. Contract-only and `.dockerignore`-only changes do not trigger container-scanning jobs. Auto DevOps source/dependency security jobs remain enabled, while its Code Quality job is disabled in favor of SonarQube. The template's generic single-app build, test, container scan, and deployment jobs are replaced by app-specific jobs.
 
 On the default branch, selected apps deploy automatically to the `staging-showcase` namespace. Their matching `production_<app>` job is a manual promotion, available only after that app deploys successfully to staging; it deploys the same commit image to the `showcase` namespace. The manual `production_registry_secret` job must also complete before a production app can deploy. Both environments use internal `ClusterIP` Services and create no Ingress, so the frontend Nginx service reaches them by Kubernetes Service name. The generic Auto DevOps deployment/review jobs and DAST/browser/load performance scans remain disabled.
 

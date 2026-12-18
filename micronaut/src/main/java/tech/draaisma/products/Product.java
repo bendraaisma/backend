@@ -2,6 +2,7 @@ package tech.draaisma.products;
 
 import java.math.BigDecimal;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -21,6 +22,8 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(schema = "micronaut", name = "products")
+@Schema(type = "object", requiredProperties = { "id", "title", "price", "description", "category", "image", "rating" },
+    additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 @Serdeable
 @JsonPropertyOrder({ "id", "title", "price", "description", "category", "image", "rating" })
 @Getter
@@ -41,15 +44,18 @@ public class Product {
 
   @Column(columnDefinition = "TEXT")
   @JsonProperty
+  @Schema(types = { "string", "null" })
   private String description;
 
   @ManyToOne(fetch = FetchType.EAGER)
   @JoinColumn(name = "category_id", nullable = false)
   @JsonProperty
+  @Schema(implementation = String.class)
   private Category category;
 
   @Column(name = "image")
   @JsonProperty
+  @Schema(types = { "string", "null" })
   private String image;
 
   @Column(name = "rating_rate", precision = 3, scale = 2)
@@ -66,6 +72,7 @@ public class Product {
   }
 
   @Serdeable
-  public record Rating(BigDecimal rate, Integer count) {
+  @Schema(name = "Rating", type = "object", requiredProperties = { "rate", "count" }, additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+  public record Rating(@Schema(types = { "number", "null" }) BigDecimal rate, Integer count) {
   }
 }

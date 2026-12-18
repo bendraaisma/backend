@@ -32,7 +32,7 @@ class AiAvailabilityServiceTest {
     LlmProvider provider = mock(LlmProvider.class);
     AiAvailabilityService service = new AiAvailabilityService(properties, provider);
 
-    AiAvailabilityService.AvailabilityResponse response = service.getStatus();
+    AiAvailabilityService.Availability response = service.getStatus();
 
     assertEquals(AiAvailabilityService.Status.DISABLED, response.status());
     assertEquals(false, response.available());
@@ -49,8 +49,8 @@ class AiAvailabilityServiceTest {
         .thenThrow(new LlmProviderException(LlmProviderException.Failure.QUOTA_EXCEEDED, null));
     AiAvailabilityService service = new AiAvailabilityService(properties, provider);
 
-    AiAvailabilityService.AvailabilityResponse first = service.getStatus();
-    AiAvailabilityService.AvailabilityResponse second = service.getStatus();
+    AiAvailabilityService.Availability first = service.getStatus();
+    AiAvailabilityService.Availability second = service.getStatus();
 
     assertEquals(AiAvailabilityService.Status.QUOTA_EXCEEDED, first.status());
     assertEquals(first, second);
@@ -69,8 +69,8 @@ class AiAvailabilityServiceTest {
         .thenReturn(true);
     AiAvailabilityService service = new AiAvailabilityService(properties, provider);
 
-    AiAvailabilityService.AvailabilityResponse limited = service.getStatus();
-    AiAvailabilityService.AvailabilityResponse recovered = service.getStatus();
+    AiAvailabilityService.Availability limited = service.getStatus();
+    AiAvailabilityService.Availability recovered = service.getStatus();
 
     assertEquals(AiAvailabilityService.Status.RATE_LIMITED, limited.status());
     assertEquals(AiAvailabilityService.Status.ONLINE, recovered.status());

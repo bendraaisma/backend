@@ -15,8 +15,12 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.urls import path
-from products.views import product_list
+from django.views.generic import RedirectView
+from products.views import openapi_schema, product_list, swagger_ui
 
 urlpatterns = [
+    path('', RedirectView.as_view(pattern_name='swagger-ui', permanent=False), name='home'),
     path('api/products', product_list, name='product-list'),
+    path('openapi.json', openapi_schema, name='openapi-schema'),
+    path('docs/', swagger_ui, name='swagger-ui'),
 ]

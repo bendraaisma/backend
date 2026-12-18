@@ -17,7 +17,7 @@ import tech.draaisma.products.ProductRepository;
 public class ProductSearchTool {
   private final ProductRepository productRepository;
 
-  public List<AiChatResponse.Product> search(@NonNull ProductSearchCriteria criteria) {
+  public List<AiChatResult.Product> search(@NonNull ProductSearchCriteria criteria) {
     log.info("Searching catalog (query={}, category={}, minPrice={}, maxPrice={}, limit={}).",
         criteria.query() != null, criteria.category() != null, criteria.minPrice() != null,
         criteria.maxPrice() != null, criteria.limit());
@@ -34,8 +34,8 @@ public class ProductSearchTool {
     return products;
   }
 
-  private AiChatResponse.Product response(Product product) {
-    return new AiChatResponse.Product(
+  private AiChatResult.Product response(Product product) {
+    return new AiChatResult.Product(
         product.getId(),
         product.getTitle(),
         product.getPrice(),

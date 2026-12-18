@@ -24,7 +24,7 @@ public class AiAssistantService {
   private final AiAvailabilityService availabilityService;
   private final ProductSearchTool productSearchTool;
 
-  public AiChatResponse chat(AiChatRequest request) {
+  public AiChatResult chat(AiConversation request) {
     List<AiChatMessage> history = ConversationValidator.validateAndLimit(
         request, properties.getMaximumConversationContext());
     log.info("AI chat started with {} context messages.", history.size());
@@ -59,7 +59,7 @@ public class AiAssistantService {
     }
     log.info("AI chat classified as product discovery.");
 
-    var products = new LinkedHashMap<Long, AiChatResponse.Product>();
+    var products = new LinkedHashMap<Long, AiChatResult.Product>();
     var invalidLimitPending = new AtomicBoolean();
     ToolCallback searchProducts = searchProductsCallback(products, invalidLimitPending);
     log.info("Requesting an AI product response.");
@@ -85,7 +85,7 @@ public class AiAssistantService {
   }
 
   private ToolCallback searchProductsCallback(
-      LinkedHashMap<Long, AiChatResponse.Product> products, AtomicBoolean invalidLimitPending) {
+      LinkedHashMap<Long, AiChatResult.Product> products, AtomicBoolean invalidLimitPending) {
     return FunctionToolCallback.<ProductSearchCriteria, Object>builder(
         ConstantsUtil.SEARCH_PRODUCTS_NAME,
         (arguments, context) -> {
@@ -104,7 +104,7 @@ public class AiAssistantService {
             invalidLimitPending.set(true);
             return Map.of("error", ConstantsUtil.INVALID_SEARCH_LIMIT);
           }
-          List<AiChatResponse.Product> results = searchProducts(normalized, products);
+          List<AiChatResult.Product> results = searchProducts(normalized, products);
           invalidLimitPending.set(false);
           return results;
         })
@@ -114,9 +114,9 @@ public class AiAssistantService {
         .build();
   }
 
-  private List<AiChatResponse.Product> searchProducts(ProductSearchCriteria arguments,
-      LinkedHashMap<Long, AiChatResponse.Product> products) {
-    List<AiChatResponse.Product> results = productSearchTool.search(arguments);
+  private List<AiChatResult.Product> searchProducts(ProductSearchCriteria arguments,
+      LinkedHashMap<Long, AiChatResult.Product> products) {
+    List<AiChatResult.Product> results = productSearchTool.search(arguments);
     results.forEach(product -> products.putIfAbsent(product.id(), product));
     return results;
   }
@@ -133,8 +133,8 @@ public class AiAssistantService {
     }
   }
 
-  private AiChatResponse response(String content, List<AiChatResponse.Product> products) {
-    return new AiChatResponse(new AiChatResponse.Message(ConstantsUtil.ASSISTANT_ROLE, content), products);
+  private AiChatResult response(String content, List<AiChatResult.Product> products) {
+    return new AiChatResult(new AiChatResult.Message(ConstantsUtil.ASSISTANT_ROLE, content), products);
   }
 
 }

@@ -7,7 +7,8 @@ COPY --from=maven /usr/share/maven /usr/share/maven
 ENV MAVEN_HOME=/usr/share/maven
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 
-COPY . .
+COPY quarkus/pom.xml ./
+COPY quarkus/src ./src
 RUN mvn --version && mvn --batch-mode -DskipTests package
 
 FROM eclipse-temurin:27-jre

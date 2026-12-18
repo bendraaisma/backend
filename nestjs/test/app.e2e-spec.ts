@@ -7,6 +7,8 @@ import { Repository } from 'typeorm';
 import { Category } from '../src/products/entities/category.entity.js';
 import { Product } from '../src/products/entities/product.entity.js';
 import { AppModule } from '../src/app.module.js';
+import { configureOpenApi } from '../src/openapi.js';
+import { writeFileSync } from 'node:fs';
 
 describe('Products API (e2e)', () => {
   let app: INestApplication<App>;
@@ -17,6 +19,7 @@ describe('Products API (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configureOpenApi(app);
     await app.init();
 
     const categories = moduleFixture.get<Repository<Category>>(
@@ -89,5 +92,15 @@ describe('Products API (e2e)', () => {
       .post('/api/products')
       .send({})
       .expect(405);
+  });
+
+  it('serves the generated contract and Swagger UI', async () => {
+    await request(app.getHttpServer()).get('/').expect(302).expect('Location', '/docs');
+    const response = await request(app.getHttpServer()).get('/openapi.json').expect(200);
+    expect(response.body.info.title).toBe('Showcase Product Catalogue API');
+    expect(response.body.paths['/api/products'].get.operationId).toBe('listProducts');
+    expect(Object.keys(response.body.components.schemas)).toEqual(['Product', 'Rating']);
+    await request(app.getHttpServer()).get('/docs').expect(200);
+    writeFileSync('openapi.generated.json', JSON.stringify(response.body));
   });
 });

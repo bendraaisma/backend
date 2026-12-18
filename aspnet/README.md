@@ -75,13 +75,16 @@ Each product response contains:
 | `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count` |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. In Development, OpenAPI is available at `/openapi/v1.json`. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. The root path `/` redirects to Swagger UI at `/docs`, and OpenAPI JSON is available at `/openapi/v1.json` in all environments. CI compares the generated catalogue document against the [shared contract](../api-contract/openapi.yaml). The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
 
 ```text
 Controllers/
 └── ProductsController.cs
+Contracts/
+├── Product.cs
+└── Rating.cs
 Data/
 └── ProductDbContext.cs
 Migrations/
@@ -89,9 +92,7 @@ Migrations/
 └── InitialProducts.sql
 Models/
 ├── Category.cs
-├── Product.cs
-├── ProductRatingResponse.cs
-└── ProductResponse.cs
+└── Product.cs
 Services/
 ├── IProductService.cs
 └── ProductService.cs

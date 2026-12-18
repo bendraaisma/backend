@@ -19,6 +19,36 @@ public sealed class ProductApiIntegrationTests(SqliteApiFixture fixture)
     : IClassFixture<SqliteApiFixture>
 {
     [Fact]
+    public async Task OpenApiAndSwaggerUi_AreAvailable()
+    {
+        using var noRedirects = fixture.CreateClientWithoutRedirects();
+        using var redirect = await noRedirects.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
+        Assert.Equal("/docs", redirect.Headers.Location?.OriginalString);
+        using var root = await fixture.Client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, root.StatusCode);
+        Assert.Equal("/docs/index.html", root.RequestMessage?.RequestUri?.AbsolutePath);
+        using var response = await fixture.Client.GetAsync("/openapi/v1.json");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadAsStringAsync();
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("Showcase Product Catalogue API",
+            document.RootElement.GetProperty("info").GetProperty("title").GetString());
+        Assert.Equal("listProducts", document.RootElement.GetProperty("paths")
+            .GetProperty("/api/products").GetProperty("get").GetProperty("operationId").GetString());
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+        Assert.True(schemas.TryGetProperty("Product", out _));
+        Assert.True(schemas.TryGetProperty("Rating", out _));
+        Assert.False(schemas.TryGetProperty("ProductResponse", out _));
+        Assert.False(schemas.TryGetProperty("ProductRatingResponse", out _));
+        using var ui = await fixture.Client.GetAsync("/docs");
+        Assert.Equal(HttpStatusCode.OK, ui.StatusCode);
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+            "..", "..", "..", "..", "openapi.generated.json"));
+        await File.WriteAllTextAsync(path, json);
+    }
+
+    [Fact]
     public async Task GetProducts_ReturnsProductsInIdOrderWithExpectedShape()
     {
         using var response = await fixture.Client.GetAsync("/api/products");
@@ -61,6 +91,18 @@ public sealed class ProductApiIntegrationTests(SqliteApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
+
+    [Theory]
+    [InlineData("text/plain", "application/json")]
+    [InlineData("text/json", "text/json")]
+    public async Task ProductsEndpoint_UsesJsonFormatters(string accept, string expectedContentType)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/products");
+        request.Headers.Accept.ParseAdd(accept);
+        using var response = await fixture.Client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expectedContentType, response.Content.Headers.ContentType?.MediaType);
+    }
 }
 
 public sealed class SqliteApiFixture : IAsyncLifetime
@@ -70,6 +112,10 @@ public sealed class SqliteApiFixture : IAsyncLifetime
     private WebApplicationFactory<Program>? _factory;
 
     public HttpClient Client { get; private set; } = null!;
+
+    public HttpClient CreateClientWithoutRedirects() =>
+        (_factory ?? throw new InvalidOperationException("The test server has not been initialized."))
+        .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     public async Task InitializeAsync()
     {

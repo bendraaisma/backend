@@ -1,0 +1,19 @@
+{
+  "name": "showcase-api-contract",
+  "version": "1.2.0",
+  "private": true,
+  "scripts": {
+    "lint": "redocly lint openapi.yaml --extends minimal",
+    "check:aspnet": "node prepare-aspnet.cjs && redocly diff openapi.yaml ../aspnet/openapi.normalized.json && redocly diff ../aspnet/openapi.normalized.json openapi.yaml",
+    "check:django": "redocly diff openapi.yaml ../jango/openapi.yaml && redocly diff ../jango/openapi.yaml openapi.yaml",
+    "check:fast": "redocly diff openapi.yaml ../fast/openapi.generated.json && redocly diff ../fast/openapi.generated.json openapi.yaml",
+    "check:nestjs": "node normalize-nullable.cjs ../nestjs/openapi.generated.json ../nestjs/openapi.normalized.json && redocly diff openapi.yaml ../nestjs/openapi.normalized.json && redocly diff ../nestjs/openapi.normalized.json openapi.yaml",
+    "check:micronaut": "node normalize-nullable.cjs ../micronaut/build/classes/java/main/META-INF/swagger/showcase-product-catalogue-api-1.2.0.json ../micronaut/build/openapi.normalized.json && redocly diff openapi.yaml ../micronaut/build/openapi.normalized.json && redocly diff ../micronaut/build/openapi.normalized.json openapi.yaml",
+    "check:springboot": "node prepare-springboot.cjs && redocly diff openapi.yaml ../springboot/build/openapi.common.json && redocly diff ../springboot/build/openapi.common.json openapi.yaml",
+    "check:quarkus": "node normalize-nullable.cjs ../quarkus/target/openapi.generated.json ../quarkus/target/openapi.normalized.json && redocly diff openapi.yaml ../quarkus/target/openapi.normalized.json && redocly diff ../quarkus/target/openapi.normalized.json openapi.yaml",
+    "test:diff": "node --test test-diff.cjs"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.95.1"
+  }
+}

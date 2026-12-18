@@ -77,6 +77,9 @@ Each product response contains:
 
 The API is read-only and does not expose product mutation or cart endpoints. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
+The root path `/` redirects to Swagger UI at `/docs`; OpenAPI JSON is at `/openapi.json`. CI compares the
+generated catalogue document against the [shared contract](../api-contract/openapi.yaml).
+
 ## Project Structure
 
 ```text
@@ -89,11 +92,14 @@ src/
 │   │   ├── category.entity.ts
 │   │   └── product.entity.ts
 │   ├── catalogue.ts
+│   ├── product.ts
 │   ├── products.controller.ts
 │   ├── products.module.ts
 │   └── products.service.ts
 ├── app.module.ts
-└── main.ts
+├── documentation.controller.ts
+├── main.ts
+└── openapi.ts
 test/
 ├── app.e2e-spec.ts
 └── setup.ts

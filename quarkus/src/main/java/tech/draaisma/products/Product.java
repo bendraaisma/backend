@@ -2,6 +2,9 @@ package tech.draaisma.products;
 
 import java.math.BigDecimal;
 
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -20,6 +23,8 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(schema = "quarkus", name = "products")
+@Schema(requiredProperties = { "id", "title", "price", "description", "category", "image", "rating" },
+    additionalProperties = Schema.False.class)
 @JsonPropertyOrder({ "id", "title", "price", "description", "category", "image", "rating" })
 @Getter
 @NoArgsConstructor
@@ -39,15 +44,18 @@ public class Product {
 
   @Column(columnDefinition = "TEXT")
   @JsonProperty
+  @Schema(nullable = true)
   private String description;
 
   @ManyToOne(fetch = FetchType.EAGER)
   @JoinColumn(name = "category_id", nullable = false)
   @JsonProperty
+  @Schema(type = SchemaType.STRING, implementation = String.class)
   private Category category;
 
   @Column(name = "image")
   @JsonProperty
+  @Schema(nullable = true)
   private String image;
 
   @Column(name = "rating_rate", precision = 3, scale = 2)
@@ -63,6 +71,7 @@ public class Product {
     return new Rating(ratingRate, ratingCount);
   }
 
-  public record Rating(BigDecimal rate, Integer count) {
+  @Schema(requiredProperties = { "rate", "count" }, additionalProperties = Schema.False.class)
+  public record Rating(@Schema(nullable = true) BigDecimal rate, Integer count) {
   }
 }

@@ -4,6 +4,7 @@ import static jakarta.persistence.GenerationType.IDENTITY;
 
 import java.math.BigDecimal;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -20,6 +21,8 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(schema = "springboot", name = "products")
+@Schema(requiredProperties = { "id", "title", "price", "description", "category", "image", "rating" },
+    additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 @JsonPropertyOrder({ "id", "title", "price", "description", "category", "image", "rating" })
 @Getter
 @NoArgsConstructor
@@ -36,13 +39,16 @@ public class Product {
   private BigDecimal price;
   @Column(columnDefinition = "TEXT")
   @JsonProperty
+  @Schema(nullable = true)
   private String description;
   @ManyToOne()
   @JoinColumn(name = "category_id")
   @JsonProperty
+  @Schema(implementation = String.class)
   private Category category;
   @Column(name = "image")
   @JsonProperty
+  @Schema(nullable = true)
   private String image;
   @Column(name = "rating_rate", precision = 3, scale = 2)
   @JsonIgnore
@@ -56,6 +62,7 @@ public class Product {
     return new Rating(ratingRate, ratingCount);
   }
 
-  public record Rating(BigDecimal rate, Integer count) {
+  @Schema(requiredProperties = { "rate", "count" }, additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+  public record Rating(@Schema(nullable = true) BigDecimal rate, Integer count) {
   }
 }

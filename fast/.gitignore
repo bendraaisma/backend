@@ -7,3 +7,4 @@ fast.db
 coverage.xml
 htmlcov/
 test-results/
+openapi.generated.json

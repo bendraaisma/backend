@@ -4,3 +4,5 @@ obj/
 *.suo
 coverage/
 TestResults/
+openapi.generated.json
+openapi.normalized.json

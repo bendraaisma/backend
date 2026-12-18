@@ -93,3 +93,21 @@ class ProductApiIntegrationTests(TestCase):
         response = self.client.post("/api/products", json={})
 
         self.assertEqual(response.status_code, 405)
+
+    def test_openapi_and_swagger_ui_document_the_catalogue(self):
+        redirect = self.client.get("/", follow_redirects=False)
+        self.assertEqual(redirect.status_code, 302)
+        self.assertEqual(redirect.headers["location"], "/docs")
+        response = self.client.get("/openapi.json")
+
+        self.assertEqual(response.status_code, 200)
+        document = response.json()
+        self.assertEqual(document["info"]["title"], "Showcase Product Catalogue API")
+        self.assertEqual(document["info"]["version"], "1.2.0")
+        operation = document["paths"]["/api/products"]["get"]
+        self.assertEqual(operation["operationId"], "listProducts")
+        self.assertEqual(operation["tags"], ["Products"])
+        self.assertEqual(set(document["components"]["schemas"]), {"Product", "Rating"})
+        content = operation["responses"]["200"]["content"]["application/json"]
+        self.assertEqual(content["example"][0]["rating"], {"rate": 4.5, "count": 10})
+        self.assertEqual(self.client.get("/docs").status_code, 200)

@@ -86,6 +86,9 @@ Each product response contains:
 
 The product API is read-only; it does not expose product mutation or cart endpoints.
 The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
+The root path `/` redirects to Swagger UI at `/swagger-ui/index.html`; OpenAPI JSON is at `/v3/api-docs`.
+The document also includes the Spring-specific AI endpoints. CI compares the catalogue
+portion against the [shared contract](../api-contract/openapi.yaml).
 
 ## Project Structure
 
@@ -98,7 +101,7 @@ src/
 │   │       ├── Category.java
 │   │       ├── Product.java
 │   │       ├── ProductRepository.java
-│   │       ├── ProductRestController.java
+│   │       ├── ProductsController.java
 │   │       ├── ProductService.java
 │   │       └── ai/                      # Assistant, provider, status, and search tool
 │   └── resources/

@@ -2,10 +2,10 @@ FROM eclipse-temurin:27-jdk AS build
 
 WORKDIR /workspace
 
-COPY gradlew settings.gradle build.gradle ./
-COPY gradle ./gradle
+COPY springboot/gradlew springboot/settings.gradle springboot/build.gradle ./
+COPY springboot/gradle ./gradle
 RUN chmod +x gradlew
-COPY src/main ./src/main
+COPY springboot/src/main ./src/main
 
 RUN ./gradlew --no-daemon bootJar \
     && jar_path="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' -print -quit)" \

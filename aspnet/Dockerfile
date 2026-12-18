@@ -1,9 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 
 WORKDIR /src
-COPY AspNetBackend.csproj ./
+COPY aspnet/AspNetBackend.csproj ./
 RUN dotnet restore
-COPY . ./
+COPY aspnet/ ./
 RUN dotnet publish AspNetBackend.csproj \
     --configuration Release \
     --no-restore \

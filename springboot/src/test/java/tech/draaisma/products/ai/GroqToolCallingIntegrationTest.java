@@ -162,15 +162,15 @@ class GroqToolCallingIntegrationTest {
     scenario = Scenario.RETRY_INVALID_LIMIT;
     AiAvailabilityService availability = mock(AiAvailabilityService.class);
     when(availability.getStatus()).thenReturn(
-        new AiAvailabilityService.AvailabilityResponse(true, AiAvailabilityService.Status.ONLINE, null));
+        new AiAvailabilityService.Availability(true, AiAvailabilityService.Status.ONLINE, null));
     ProductSearchTool search = mock(ProductSearchTool.class);
-    var product = new AiChatResponse.Product(
+    var product = new AiChatResult.Product(
         1L, "Product", new BigDecimal("25"), "Description", "category", "image.png");
     when(search.search(any())).thenReturn(List.of(product));
     var assistant = new AiAssistantService(new AiProperties(), provider, availability, search);
 
-    AiChatResponse response = assistant.chat(
-        new AiChatRequest(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
+    AiChatResult response = assistant.chat(
+        new AiConversation(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
 
     assertEquals("Found a product.", response.message().content());
     assertEquals(List.of(product), response.products());
@@ -184,12 +184,12 @@ class GroqToolCallingIntegrationTest {
     scenario = Scenario.REPEAT_INVALID_LIMIT;
     AiAvailabilityService availability = mock(AiAvailabilityService.class);
     when(availability.getStatus()).thenReturn(
-        new AiAvailabilityService.AvailabilityResponse(true, AiAvailabilityService.Status.ONLINE, null));
+        new AiAvailabilityService.Availability(true, AiAvailabilityService.Status.ONLINE, null));
     ProductSearchTool search = mock(ProductSearchTool.class);
     var assistant = new AiAssistantService(new AiProperties(), provider, availability, search);
 
-    AiChatResponse response = assistant.chat(
-        new AiChatRequest(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
+    AiChatResult response = assistant.chat(
+        new AiConversation(List.of(new AiChatMessage("user", "Find products under 30 dollars"))));
 
     assertEquals(ConstantsUtil.TOOL_LIMIT_RESPONSE, response.message().content());
     assertEquals(List.of(), response.products());

@@ -75,7 +75,7 @@ Each product response contains:
 | `image`       | string | Relative path to the product image        |
 | `rating`      | object | Rating with numeric `rate` and `count` |
 
-The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. FastAPI also provides interactive API documentation at `/docs`. The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
+The API currently provides this read-only endpoint; it does not expose product mutation or cart endpoints. When accessed directly, the root path `/` redirects to interactive API documentation at `/docs`, and OpenAPI JSON is available at `/openapi.json`. The shared catalogue contract and compatibility checks are described in the [backend README](../README.md#shared-api-contract). The API returns an image path; the Angular app resolves it against its configured Garage image base URL.
 
 ## Project Structure
 
