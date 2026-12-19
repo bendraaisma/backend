@@ -1,4 +1,4 @@
-FROM eclipse-temurin:27-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 
 WORKDIR /workspace/micronaut
 
@@ -12,7 +12,7 @@ RUN ./gradlew --no-daemon shadowJar \
     && test -n "$jar_path" \
     && cp "$jar_path" /workspace/app.jar
 
-FROM eclipse-temurin:27-jre
+FROM eclipse-temurin:25-jre
 
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /workspace/app.jar ./app.jar

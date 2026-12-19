@@ -268,7 +268,7 @@ validate_quarkus_contract:
 
 test_micronaut:
   stage: test
-  image: eclipse-temurin:27-jdk
+  image: eclipse-temurin:25-jdk
   variables:
     JACOCO_REPORT: build/reports/jacoco/test/jacocoTestReport.xml
   script:
@@ -539,7 +539,7 @@ sonar_quarkus:
 
 sonar_micronaut:
   extends: .sonar_backend
-  image: eclipse-temurin:27-jdk
+  image: eclipse-temurin:25-jdk
   needs:
     - job: test_micronaut
       artifacts: true
@@ -612,6 +612,134 @@ sonar_nestjs:
   script:
     - cd nestjs
     - sonar-scanner "-Dsonar.projectKey=${CI_PROJECT_PATH_SLUG}-nestjs" -Dsonar.sources=src -Dsonar.tests=src,test "-Dsonar.test.inclusions=**/*.spec.ts,**/*-spec.ts,test/**" -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - nestjs/**/*
+
+.snyk_backend:
+  stage: test
+  allow_failure: true
+  needs: []
+  before_script:
+    - ': "${SNYK_TOKEN:?Set SNYK_TOKEN in GitLab CI/CD variables}"'
+    - apt-get update
+    - apt-get install -y --no-install-recommends ca-certificates curl unzip
+    - |
+      case "$(uname -m)" in
+        x86_64) SNYK_BINARY=snyk-linux; SNYK_SHA256=a7ce3733bf7f46264ba1981dc7985fb50d6cda5dfd37d35ed774f7924af4854d ;;
+        aarch64) SNYK_BINARY=snyk-linux-arm64; SNYK_SHA256=fd7f15ac4bd466e76378d0fdea4e10f05e70446c7f7781cec4abd2602108b09f ;;
+        *) echo "Unsupported runner architecture: $(uname -m)" >&2; exit 1 ;;
+      esac
+      curl -fsSL "https://downloads.snyk.io/cli/v1.1310.0/${SNYK_BINARY}" -o /usr/local/bin/snyk
+      echo "${SNYK_SHA256}  /usr/local/bin/snyk" | sha256sum -c -
+      chmod +x /usr/local/bin/snyk
+  script:
+    - cd "$SNYK_DIRECTORY"
+    - &snyk_monitor snyk monitor --file="$SNYK_FILE" --project-name="${CI_PROJECT_PATH_SLUG}-${SNYK_PROJECT}" --remote-repo-url="$CI_PROJECT_URL"
+
+snyk_springboot:
+  extends: .snyk_backend
+  image: eclipse-temurin:27-jdk
+  variables:
+    SNYK_DIRECTORY: springboot
+    SNYK_FILE: build.gradle
+    SNYK_PROJECT: springboot
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - springboot/**/*
+
+snyk_quarkus:
+  extends: .snyk_backend
+  image: eclipse-temurin:27-jdk
+  variables:
+    SNYK_DIRECTORY: quarkus
+    SNYK_FILE: pom.xml
+    SNYK_PROJECT: quarkus
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - quarkus/**/*
+
+snyk_micronaut:
+  extends: .snyk_backend
+  image: eclipse-temurin:25-jdk
+  variables:
+    SNYK_DIRECTORY: micronaut
+    SNYK_FILE: build.gradle.kts
+    SNYK_PROJECT: micronaut
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - micronaut/**/*
+
+.snyk_python:
+  extends: .snyk_backend
+  image: python:3.15-slim
+  variables:
+    SNYK_FILE: requirements-snyk.txt
+  script:
+    - pip install --no-cache-dir uv==0.14.0
+    - cd "$SNYK_DIRECTORY"
+    - uv sync --locked --no-dev
+    - uv export --locked --no-dev --no-hashes --no-emit-project -o "$SNYK_FILE"
+    - snyk monitor --file="$SNYK_FILE" --package-manager=pip --command=.venv/bin/python --project-name="${CI_PROJECT_PATH_SLUG}-${SNYK_PROJECT}" --remote-repo-url="$CI_PROJECT_URL"
+
+snyk_django:
+  extends: .snyk_python
+  variables:
+    SNYK_DIRECTORY: jango
+    SNYK_PROJECT: django
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - jango/**/*
+
+snyk_fast:
+  extends: .snyk_python
+  variables:
+    SNYK_DIRECTORY: fast
+    SNYK_PROJECT: fast
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - fast/**/*
+
+snyk_aspnet:
+  extends: .snyk_backend
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  variables:
+    SNYK_DIRECTORY: aspnet
+    SNYK_FILE: AspNetBackend.csproj
+    SNYK_PROJECT: aspnet
+  script:
+    - cd "$SNYK_DIRECTORY"
+    - dotnet restore "$SNYK_FILE"
+    - *snyk_monitor
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - .gitlab-ci.yml
+        - aspnet/**/*
+
+snyk_nestjs:
+  extends: .snyk_backend
+  image: node:24
+  variables:
+    SNYK_DIRECTORY: nestjs
+    SNYK_FILE: package.json
+    SNYK_PROJECT: nestjs
+  script:
+    - cd "$SNYK_DIRECTORY"
+    - npm ci
+    - *snyk_monitor
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:

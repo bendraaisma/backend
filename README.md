@@ -65,6 +65,21 @@ The generated file is ignored by Git and can be removed after the check.
 To check Quarkus, run `./mvnw test` in `quarkus/`, then run `npm run check:quarkus` in
 `api-contract/`. Its generated files remain in the ignored `quarkus/target/` directory.
 
+## Snyk monitoring
+
+The default-branch pipeline monitors each changed backend's dependencies in a
+Snyk project named `${CI_PROJECT_PATH_SLUG}-<app>`, matching SonarQube.
+Changes to `.gitlab-ci.yml` run all seven monitoring jobs.
+Python jobs generate production requirements from the checked-in `uv.lock` files. Monitoring jobs
+are non-blocking; inspect job warnings for failures. The CLI and Python `uv` versions are
+pinned in the pipeline.
+
+Set a masked, protected `SNYK_TOKEN` GitLab CI/CD variable with access to the intended
+Snyk organization. Optionally set `SNYK_CFG_ORG` to select an organization explicitly.
+The runner needs access to Snyk, its CLI download, and the relevant dependency registries.
+Named scans can create new projects rather than rename older CLI projects; existing
+projects and their history remain until removed in Snyk.
+
 ## CI registry
 
 Kaniko pushes images and cache layers to `gitlab-registry.gitlab.svc.cluster.local:5000` by default. Override `PUSH_REGISTRY` with another HTTP registry address if needed. The runner must resolve and reach this Service, and it must use the same registry and storage as `CI_REGISTRY` because scans and deployments still pull via the public address.
