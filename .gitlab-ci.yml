@@ -687,6 +687,7 @@ snyk_micronaut:
     - pip install --no-cache-dir uv==0.14.0
     - cd "$SNYK_DIRECTORY"
     - uv sync --locked --no-dev
+    - uv pip install --python .venv/bin/python pip==26.3.1
     - uv export --locked --no-dev --no-hashes --no-emit-project -o "$SNYK_FILE"
     - snyk monitor --file="$SNYK_FILE" --package-manager=pip --command=.venv/bin/python --project-name="${CI_PROJECT_PATH_SLUG}-${SNYK_PROJECT}" --remote-repo-url="$CI_PROJECT_URL"
 
@@ -722,7 +723,7 @@ snyk_aspnet:
   script:
     - cd "$SNYK_DIRECTORY"
     - dotnet restore "$SNYK_FILE"
-    - *snyk_monitor
+    - snyk monitor --file=obj/project.assets.json --project-name="${CI_PROJECT_PATH_SLUG}-${SNYK_PROJECT}" --remote-repo-url="$CI_PROJECT_URL"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       changes:
