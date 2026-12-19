@@ -36,10 +36,10 @@ schemas, so the comparison alone does not establish runtime conformance.
 | Implementation | Framework version | Existing application endpoints | Documentation status |
 | --- | --- | --- | --- |
 | Spring Boot | 4.2.0 | Catalogue; AI status and chat | OpenAPI and Swagger UI; catalogue contract checked |
-| Quarkus | 4.0.1 | Catalogue | OpenAPI and Swagger UI; contract checked |
-| Micronaut | 5.2.8 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| Quarkus | 4.0.2.1 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| Micronaut | 5.2.10 | Catalogue | OpenAPI and Swagger UI; contract checked |
 | Django | 6.1.4 | Catalogue | Local OpenAPI and Swagger UI; contract and response schema checked |
-| FastAPI | 0.165.2 | Catalogue | OpenAPI and Swagger UI; contract checked |
+| FastAPI | 0.168.3 | Catalogue | OpenAPI and Swagger UI; contract checked |
 | ASP.NET Core | 11.0 | Catalogue | OpenAPI and Swagger UI; contract checked |
 | NestJS | 12.6.3 | Catalogue | OpenAPI and Swagger UI; contract checked |
 

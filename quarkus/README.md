@@ -104,7 +104,7 @@ mvnw
 
 | Layer             | Technology                       |
 | ----------------- | -------------------------------- |
-| Framework         | Quarkus                          |
+| Framework         | Quarkus 4.0.2.1                  |
 | Language          | Java 27                          |
 | Build             | Maven wrapper                    |
 | Persistence       | Hibernate ORM, Jakarta Persistence |

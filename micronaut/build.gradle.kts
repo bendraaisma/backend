@@ -1,8 +1,8 @@
 plugins {
     jacoco
-    id("io.micronaut.application") version "5.0.2"
+    id("io.micronaut.application") version "5.1.0"
     id("com.gradleup.shadow") version "9.4.1"
-    id("io.micronaut.aot") version "5.0.2"
+    id("io.micronaut.aot") version "5.1.0"
     id("org.sonarqube") version "7.6.0.18749"
 }
 

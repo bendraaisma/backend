@@ -114,18 +114,18 @@ gradlew
 
 | Layer             | Technology                          |
 | ----------------- | ----------------------------------- |
-| Framework         | Micronaut 5                         |
-| Language          | Java 27                              |
+| Framework         | Micronaut 5.2.10                    |
+| Language          | Java 25                              |
 | Build             | Gradle wrapper                       |
 | Persistence       | Hibernate, Jakarta Persistence       |
 | Database          | PostgreSQL                           |
 | Schema management | Flyway                               |
 | Tests             | JUnit 5, HSQLDB                      |
-| Container runtime | Eclipse Temurin 27 JRE               |
+| Container runtime | Eclipse Temurin 25 JRE               |
 
 ## Running Locally
 
-**Prerequisites:** JDK 27 and PostgreSQL. The default local connection expects a database named `showcase`, user `showcase`, and password `change-me`.
+**Prerequisites:** JDK 25 and PostgreSQL. The default local connection expects a database named `showcase`, user `showcase`, and password `change-me`.
 
 From the Showcase repository root, start the PostgreSQL service:
 
